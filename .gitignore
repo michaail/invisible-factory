@@ -1,0 +1,7 @@
+.DB_Store/*
+.logs/*
+.prompt/*
+.state/*
+.env
+context/.DS_Store
+.DS_Store

@@ -1,0 +1,254 @@
+# ==============================================================================
+# CYBER-PHYSICAL PRODUCT FACTORY SPECIFICATION
+# ==============================================================================
+apiVersion: cpf.factory/v0.1
+kind: ProductFactorySpec
+metadata:
+  name: cyber-physical-product-factory
+  status: draft
+  scope:
+    included:
+      - system_specification_and_icd
+      - mechanical_cad_integration
+      - kinematics_dynamics_and_linear_fea
+      - electrical_schematics_pcb_and_harnesses
+      - embedded_and_cloud_software_factory
+      - sil_and_hil_verification_evals
+    excluded:
+      - custom_cad_kernel_development
+      - cfd_and_multiphase_fluid_simulation
+      - nonlinear_fatigue_and_impact_fea
+
+# ------------------------------------------------------------------------------
+# 1. CORE ARCHITECTURAL INVARIANTS
+# ------------------------------------------------------------------------------
+invariants:
+  single_source_of_truth: "spec/icd.yaml"
+  canonical_units:
+    length: mm
+    mass: kg
+    angle: deg
+    torque: Nm
+    force: N
+    voltage: V
+    current: A
+    frequency: Hz
+  source_control:
+    vcs: git
+    large_binaries: git-lfs # STEP, STL, meshes, binary CAD snapshots
+  execution_planes:
+    authoring_plane:
+      description: "Human + AI agents interacting with desktop or scriptable CAD/ECAD via MCP."
+      mutates_design_files: true
+      requires_sandboxed_git_branch: true
+    verification_plane:
+      description: "Headless, deterministic CI runners validating neutral artifacts against ICD."
+      mutates_design_files: false
+      authoritative_for_merge: true
+
+# ------------------------------------------------------------------------------
+# 2. BRING-YOUR-OWN-TOOL ADAPTER & MCP REGISTRY
+# ------------------------------------------------------------------------------
+# Adapters normalize heterogeneous CAD/ECAD tools into two strict contracts:
+#   1) Authoring MCP interface (scoped toolboxes, unit-normalized, read-only default)
+#   2) Artifact Exporter (writes neutral interchange formats into Git)
+adapters:
+  mcad:
+    - id: build123d
+      role: primary_code_cad
+      planes: [authoring, verification]
+      mcp_transport: stdio
+      headless_ci_capable: true
+      capabilities: [parametric_build, render_views, measure, check_interference, export_step, export_inertia_json]
+      outputs: ["artifacts/mcad/*.step", "artifacts/mcad/mass_properties.json"]
+
+    - id: autodesk_fusion
+      role: primary_gui_cad
+      planes: [authoring] # Local live desktop session required; never invoked in headless Linux CI
+      mcp_servers:
+        design_session:
+          transport: streamable_http
+          scope: local_live_session
+          unit_conversion_required: cm_to_mm
+          concurrency: single_operation_sequential # Avoid main-thread batch crashes
+        project_data:
+          transport: remote_oauth
+          scope: hubs_folders_permissions
+      headless_ci_capable: false
+      bridge_export_command: "export_assembly_bundle" # Exports STEP + joint frames + inertia JSON to repo
+      outputs: ["artifacts/mcad/*.step", "artifacts/mcad/assembly_manifest.json"]
+
+    - id: freecad
+      role: optional_open_gui_and_fem_bridge
+      planes: [authoring, verification]
+      mcp_transport: stdio
+      headless_ci_capable: true
+      outputs: ["artifacts/mcad/*.step", "artifacts/fea/*.inp"]
+
+  ecad:
+    - id: kicad
+      role: primary_pcb_and_schematic
+      version_target: "9.x-10.x"
+      planes: [authoring, verification]
+      authoring_interface:
+        mcp_transport: stdio
+        backend: kicad_ipc_api
+        default_mode: read_only
+        toolbox_filtering: required # Mount <= 40 tools per agent role to prevent context bloat
+      verification_interface:
+        cli: kicad-cli
+        headless_ci_capable: true
+        commands: [sch_erc, pcb_drc, export_netlist, export_bom, export_step, export_gerbers]
+      outputs: ["artifacts/ecad/netlist.xml", "artifacts/ecad/bom.csv", "artifacts/ecad/pcb.step"]
+
+    - id: atopile
+      role: optional_circuits_as_code_frontend
+      planes: [authoring, verification]
+      compiles_to: kicad
+      headless_ci_capable: true
+
+    - id: wireviz
+      role: system_harness_compiler
+      planes: [authoring, verification]
+      headless_ci_capable: true
+      outputs: ["artifacts/ecad/harnesses/*.svg", "artifacts/ecad/harnesses/*_bom.tsv"]
+
+  mechanics_sim:
+    - id: mujoco
+      role: kinematics_and_rigid_body_dynamics
+      model_format: mjcf
+      planes: [verification]
+      headless_ci_capable: true
+    - id: calculix
+      role: targeted_linear_static_fea
+      planes: [verification]
+      headless_ci_capable: true
+      trigger: on_structural_change_or_label
+
+  software_and_eval:
+    - id: embedded_toolchain
+      targets: [cmake_gcc_arm, platformio, zephyr]
+      hal_isolation: mandatory
+    - id: sil_runner
+      modes:
+        fast_loop: host_compiled_hal_with_mujoco
+        fidelity_loop: renode_elf_emulation_with_mujoco
+    - id: hil_runner
+      framework: pytest
+      interfaces: [swd_flasher, programmable_psu, can_usb, logic_analyzer_daq]
+
+# ------------------------------------------------------------------------------
+# 3. CANONICAL INTERFACE CONTROL DOCUMENT (spec/icd.yaml) SCHEMA CONTRACT
+# ------------------------------------------------------------------------------
+icd_contract:
+  required_sections:
+    product_metadata:
+      fields: [id, version, target_environment, safety_class]
+    mechanical_interfaces:
+      fields: [envelope_mm, mounting_patterns, mass_budget_kg, keep_out_zones, link_parameters]
+    kinematic_chain:
+      fields: [joints, degrees_of_freedom, motion_limits, target_workspace, payload_profile, cycle_time_s]
+    electrical_architecture:
+      fields: [power_rails, power_budget_w, buses, pin_assignments, actuator_drivers, safety_interlocks]
+    software_contracts:
+      fields: [telemetry_schema_ref, command_schema_ref, control_loop_hz, fault_codes]
+    verification_targets:
+      fields: [max_torque_utilization_pct, min_fea_safety_factor, max_settling_time_ms, max_overshoot_pct, max_steady_state_error]
+
+# ------------------------------------------------------------------------------
+# 4. PIPELINE STAGES & DETERMINISTIC GATES
+# ------------------------------------------------------------------------------
+pipeline:
+  - stage: 1_spec_and_contract_compile
+    inputs: ["spec/icd.yaml", "spec/requirements.yaml"]
+    actions:
+      - validate_icd_json_schema
+      - check_pin_and_bus_conflicts
+      - generate_embedded_headers      # firmware/generated/icd_pins.h, icd_limits.h
+      - generate_cloud_schemas         # cloud/generated/telemetry_pb2.py or .cs
+      - generate_cad_parameter_table   # artifacts/params/icd_params.json
+    gate:
+      blocking: true
+      pass_criteria: "0 schema errors, 0 pin/address collisions, clean generated diff"
+
+  - stage: 2_mcad_sync_and_geometry_check
+    inputs: ["artifacts/params/icd_params.json", "mcad/**"]
+    ownership_rule:
+      mode: "skeleton_or_master_one_way"
+      # Never round-trip arbitrary GUI edits back into Python code.
+      # Either build123d exports STEP skeleton into Fusion, OR Fusion is master and exports STEP + JSON.
+    actions:
+      - build_code_cad_or_verify_fresh_gui_export
+      - verify_watertight_solids
+      - extract_mass_com_inertia_and_joint_frames
+      - check_mcad_ecad_enclosure_clearance # Uses artifacts/ecad/pcb.step if present
+    gate:
+      blocking: true
+      pass_criteria: "Watertight B-Rep, total mass <= budget, 0 solid interferences"
+
+  - stage: 3_kinematics_dynamics_and_fea
+    inputs: ["artifacts/mcad/mass_properties.json", "artifacts/mcad/*.stl", "spec/icd.yaml"]
+    actions:
+      - compile_mjcf_from_cad_and_icd
+      - run_workspace_reachability_and_self_collision
+      - run_inverse_dynamics_over_duty_cycle
+      - export_actuator_sizing_requirements # Peak torque, RMS torque, peak power -> ECAD check
+      - run_optional_calculix_linear_fea    # Worst-case stall torque on load-bearing brackets
+    gate:
+      blocking: true
+      pass_criteria:
+        - "100% target workspace reachable with 0 self-collisions"
+        - "Peak/RMS joint torque <= ICD actuator rating * safety_margin"
+        - "Linear FEA safety factor >= ICD target (when triggered)"
+
+  - stage: 4_ecad_and_harness_verification
+    inputs: ["ecad/**", "spec/icd.yaml", "artifacts/sim/actuator_sizing.json"]
+    actions:
+      - run_kicad_cli_erc_and_drc
+      - diff_exported_netlist_against_icd_pinout
+      - verify_component_voltage_current_derating # Catches ERC-invisible rating errors
+      - compile_wireviz_harnesses_and_verify_gauge_ampacity
+      - export_3d_pcb_step_and_bom
+    gate:
+      blocking: true
+      pass_criteria: "0 ERC/DRC errors, 100% ICD netlist match, 0 derating violations"
+
+  - stage: 5_software_factory_build
+    inputs: ["firmware/**", "cloud/**", "spec/contracts/**"]
+    actions:
+      - cross_compile_embedded_firmware
+      - run_static_analysis_and_host_unit_tests
+      - build_cloud_ingestion_and_twin_services
+      - verify_firmware_cloud_contract_compatibility
+    gate:
+      blocking: true
+      pass_criteria: "Clean build, 0 critical static analysis findings, 100% contract tests pass"
+
+  - stage: 6_sil_and_hil_eval_suite
+    inputs: ["artifacts/sim/robot.mjcf", "artifacts/firmware/app.elf", "evals/**"]
+    actions:
+      - run_sil_nominal_trajectory_evals
+      - run_sil_fault_injection_matrix # Jammed joint, encoder dropout, brownout, CAN loss, +20% payload
+      - run_hil_bench_suite            # Triggered on release tags or self-hosted lab runner
+      - generate_requirements_traceability_report
+    gate:
+      blocking: true
+      pass_criteria: "All critical safety interlocks pass; KPIs meet spec/requirements.yaml"
+
+# ------------------------------------------------------------------------------
+# 5. HUMAN-IN-THE-LOOP (HITL) GOVERNANCE & AGENT PERMISSIONS
+# ------------------------------------------------------------------------------
+governance:
+  agent_autonomy:
+    allowed_without_approval:
+      - edit_icd_drafts_on_feature_branch
+      - generate_and_edit_build123d_scripts
+      - invoke_read_only_fusion_and_kicad_mcp_tools
+      - generate_wireviz_yaml_and_firmware_hal_mocks
+      - write_and_run_mujoco_and_sil_eval_suites
+    requires_explicit_human_approval:
+      - write_mutations_to_live_fusion_or_kicad_session
+      - commit_pcb_layout_for_high_current_or_rf_nets
+      - waive_drc_erc_or_fea_warning
+      - trigger_physical_hil_actuator_motion_on_unverified_firmware
+      - release_manufacturing_package # STEP, Gerbers, BOM, Pick-and-Place
