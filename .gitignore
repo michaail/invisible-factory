@@ -29,8 +29,22 @@ ecad/kicad/fp-info-cache
 # Local databases & ephemeral CI outputs
 *.sqlite3
 *.db
+*.mcap
 artifacts/firmware/*.elf
 artifacts/firmware/*.bin
 artifacts/firmware/*.so
 artifacts/firmware/*.dylib
+
+# Ephemeral CalculiX FEA solver outputs & scratch files (keep fea_summary.json & *.inp)
+artifacts/fea/*.frd
+artifacts/fea/*.dat
+artifacts/fea/*.12d
+artifacts/fea/*.cvg
+artifacts/fea/*.sta
+artifacts/fea/spooles.out
+
+# Regenerable PNG renders (keep SVG/BOM/JSON/MJCF neutral artifacts)
+artifacts/ecad/harnesses/*.png
+artifacts/sim/*.png
+
 

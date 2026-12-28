@@ -5,6 +5,7 @@ artifacts/mcad/*.stp filter=lfs diff=lfs merge=lfs -text
 artifacts/mcad/*.stl filter=lfs diff=lfs merge=lfs -text
 artifacts/ecad/*.step filter=lfs diff=lfs merge=lfs -text
 artifacts/ecad/*.stp filter=lfs diff=lfs merge=lfs -text
+artifacts/fea/*.inp filter=lfs diff=lfs merge=lfs -text
 mcad/vendor/*.step filter=lfs diff=lfs merge=lfs -text
 mcad/vendor/*.stp filter=lfs diff=lfs merge=lfs -text
 *.glb filter=lfs diff=lfs merge=lfs -text
