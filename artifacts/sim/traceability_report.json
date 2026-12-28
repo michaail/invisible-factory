@@ -1,0 +1,80 @@
+{
+  "all_passed": true,
+  "product_id": "pan_tilt_v01",
+  "scenarios": {
+    "EVAL-FLT-01": {
+      "deadline_ms": 20.0,
+      "expected_fault": "FAULT_JOINT_JAM_OVERCURRENT",
+      "observed_fault": "FAULT_JOINT_JAM_OVERCURRENT",
+      "passed": true,
+      "response_ms": 0.0
+    },
+    "EVAL-FLT-02": {
+      "deadline_ms": 10.0,
+      "expected_fault": "FAULT_ENCODER_DROPOUT",
+      "observed_fault": "FAULT_ENCODER_DROPOUT",
+      "passed": true,
+      "response_ms": 0.0
+    },
+    "EVAL-FLT-03": {
+      "deadline_ms": 15.0,
+      "expected_fault": "FAULT_BUS_BROWNOUT",
+      "observed_fault": "FAULT_BUS_BROWNOUT",
+      "passed": true,
+      "response_ms": 2.0
+    },
+    "EVAL-FLT-04": {
+      "deadline_ms": 260.0,
+      "expected_fault": "FAULT_CAN_HEARTBEAT_TIMEOUT",
+      "observed_fault": "FAULT_CAN_HEARTBEAT_TIMEOUT",
+      "passed": true,
+      "response_ms": 250.0
+    },
+    "EVAL-FLT-05": {
+      "domain_randomization": "+20%_damping_and_friction",
+      "false_fault_ticks": 0,
+      "passed": true,
+      "payload_kg": 0.6,
+      "tilt_metrics": {
+        "overshoot_pct": 2.13,
+        "settling_time_ms": 168.0,
+        "steady_state_error_deg": 0.1221
+      }
+    },
+    "EVAL-NOM-01": {
+      "fault_ticks": 0,
+      "pan": {
+        "overshoot_pct": 0.82,
+        "settling_time_ms": 206.0,
+        "steady_state_error_deg": 0.1156
+      },
+      "passed": true,
+      "peak_torque_nm": {
+        "pan": 1.0404,
+        "tilt": 1.0404
+      },
+      "tilt": {
+        "overshoot_pct": 1.73,
+        "settling_time_ms": 407.0,
+        "steady_state_error_deg": 0.1001
+      }
+    },
+    "EVAL-NOM-02": {
+      "fault_ticks": 0,
+      "max_torque_utilization_pct": 68.0,
+      "passed": true
+    },
+    "EVAL-NOM-03": {
+      "max_pan_deg": 165.69,
+      "max_tilt_deg": 85.77,
+      "passed": true,
+      "self_collisions": 0,
+      "soft_limit_clamped": true
+    }
+  },
+  "scenarios_passed": 8,
+  "scenarios_total": 8,
+  "schema_version": "cpf.traceability_report/v0.1",
+  "sil_mode": "host_compiled_hal_with_mujoco",
+  "source_icd_sha256": "47884ae46a9bd08d5f5669e1cb4120c389fa260df6942269092d94b7a9e30644"
+}

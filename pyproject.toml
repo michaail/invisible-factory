@@ -71,9 +71,13 @@ packages = ["factory"]
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+extend-exclude = ["cloud/generated"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"mcad/**/*.py" = ["SIM117"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "evals"]

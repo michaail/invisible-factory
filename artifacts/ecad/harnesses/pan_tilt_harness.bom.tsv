@@ -1,0 +1,16 @@
+Id	Description	Qty	Unit	Designators
+1	Cable, 24V Power + CAN 2.0B + E-Stop, 6 x 18 AWG	1	m	W_UMBILICAL
+2	Cable, 3-Phase High-Flex Silicone (Hollow Shaft), 3 x 20 AWG	0.35	m	W_TILT_MOT
+3	Cable, 3-Phase Silicone Motor Loom (Base), 3 x 20 AWG	0.15	m	W_PAN_MOT
+4	Cable, High-Flex Shielded SPI Loom (Hollow Shaft), 6 x 26 AWG shielded	0.35	m	W_TILT_ENC
+5	Cable, SPI Encoder Harness (Pan Base), 6 x 26 AWG shielded	0.18	m	W_PAN_ENC
+6	Connector, AS5048A Pan Encoder, female, 6 pins	1		J_ENC_PAN
+7	Connector, AS5048A Tilt Encoder (+Y Yoke), female, 6 pins	1		J_ENC_TILT
+8	Connector, Gimbal BLDC Pan Motor, female, 3 pins	1		J_MOT_PAN
+9	Connector, Gimbal BLDC Tilt Motor (+Y Yoke), female, 3 pins	1		J_MOT_TILT
+10	Connector, JST-GH 6-pin (SPI2 Pan), male, 6 pins	1		J_CTRL_PAN_ENC
+11	Connector, JST-GH 6-pin (SPI2 Tilt), male, 6 pins	1		J_CTRL_TILT_ENC
+12	Connector, Molex Micro-Fit 3.0 (DRV_PAN), male, 3 pins	1		J_CTRL_PAN_MOT
+13	Connector, Molex Micro-Fit 3.0 (DRV_TILT), male, 3 pins	1		J_CTRL_TILT_MOT
+14	Connector, Molex Micro-Fit 3.0 (Lab Bench / Host), female, 6 pins	1		J_EXT_HOST
+15	Connector, Molex Micro-Fit 3.0 (PCB -X IO), male, 6 pins	1		J_CTRL_PWR_CAN

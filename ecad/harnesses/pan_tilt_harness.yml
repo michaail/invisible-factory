@@ -1,0 +1,130 @@
+# ==============================================================================
+# WireViz System Harness Definition — pan_tilt_v01
+# ==============================================================================
+# Conforms to spec/icd.yaml (SPI_SENSORS, CAN0, VBUS_24V, drv_pan, drv_tilt,
+# safety_interlocks, and harness_service_loop through 24 mm hollow pan shaft).
+
+connectors:
+  J_CTRL_PWR_CAN:
+    type: Molex Micro-Fit 3.0 (PCB -X IO)
+    subtype: male
+    pincount: 6
+    pinlabels: [VBUS_24V, GND_PWR, CAN_H, CAN_L, ESTOP_N, GND_SIG]
+
+  J_EXT_HOST:
+    type: Molex Micro-Fit 3.0 (Lab Bench / Host)
+    subtype: female
+    pincount: 6
+    pinlabels: [VBUS_24V, GND_PWR, CAN_H, CAN_L, ESTOP_N, GND_SIG]
+
+  J_CTRL_PAN_MOT:
+    type: Molex Micro-Fit 3.0 (DRV_PAN)
+    subtype: male
+    pincount: 3
+    pinlabels: [PAN_U, PAN_V, PAN_W]
+
+  J_MOT_PAN:
+    type: Gimbal BLDC Pan Motor
+    subtype: female
+    pincount: 3
+    pinlabels: [PHASE_U, PHASE_V, PHASE_W]
+
+  J_CTRL_TILT_MOT:
+    type: Molex Micro-Fit 3.0 (DRV_TILT)
+    subtype: male
+    pincount: 3
+    pinlabels: [TILT_U, TILT_V, TILT_W]
+
+  J_MOT_TILT:
+    type: Gimbal BLDC Tilt Motor (+Y Yoke)
+    subtype: female
+    pincount: 3
+    pinlabels: [PHASE_U, PHASE_V, PHASE_W]
+
+  J_CTRL_PAN_ENC:
+    type: JST-GH 6-pin (SPI2 Pan)
+    subtype: male
+    pincount: 6
+    pinlabels: [VLOGIC_3V3, GND, SPI_SCK, SPI_MOSI, SPI_MISO, ENC_PAN_CS_N]
+
+  J_ENC_PAN:
+    type: AS5048A Pan Encoder
+    subtype: female
+    pincount: 6
+    pinlabels: [VDD3V3, GND, CLK, MOSI, MISO, CSn]
+
+  J_CTRL_TILT_ENC:
+    type: JST-GH 6-pin (SPI2 Tilt)
+    subtype: male
+    pincount: 6
+    pinlabels: [VLOGIC_3V3, GND, SPI_SCK, SPI_MOSI, SPI_MISO, ENC_TILT_CS_N]
+
+  J_ENC_TILT:
+    type: AS5048A Tilt Encoder (+Y Yoke)
+    subtype: female
+    pincount: 6
+    pinlabels: [VDD3V3, GND, CLK, MOSI, MISO, CSn]
+
+cables:
+  W_UMBILICAL:
+    type: 24V Power + CAN 2.0B + E-Stop
+    gauge: 18 AWG
+    length: 1.0
+    wirecount: 6
+    colors: [RD, BK, YE, GN, OG, GY]
+    notes: "18 AWG power leads rated 14 A (ICD VBUS_24V max 4.0 A, 3.5x ampacity margin)"
+
+  W_PAN_MOT:
+    type: 3-Phase Silicone Motor Loom (Base)
+    gauge: 20 AWG
+    length: 0.15
+    wirecount: 3
+    colors: [RD, WH, BK]
+    notes: "20 AWG rated 11 A (ICD drv_pan limit 2.5 A)"
+
+  W_TILT_MOT:
+    type: 3-Phase High-Flex Silicone (Hollow Shaft)
+    gauge: 20 AWG
+    length: 0.35
+    wirecount: 3
+    colors: [RD, WH, BK]
+    notes: "Routed through 24 mm hollow shaft; 20 AWG rated 11 A (ICD drv_tilt limit 2.5 A)"
+
+  W_PAN_ENC:
+    type: SPI Encoder Harness (Pan Base)
+    gauge: 26 AWG
+    length: 0.18
+    wirecount: 6
+    colors: [RD, BK, YE, BU, GN, VT]
+    shield: true
+
+  W_TILT_ENC:
+    type: High-Flex Shielded SPI Loom (Hollow Shaft)
+    gauge: 26 AWG
+    length: 0.35
+    wirecount: 6
+    colors: [RD, BK, YE, BU, GN, WH]
+    shield: true
+    notes: "Routed through 24 mm hollow shaft; shielded against 25 kHz FOC PWM"
+
+connections:
+  -
+    - J_EXT_HOST: [1-6]
+    - W_UMBILICAL: [1-6]
+    - J_CTRL_PWR_CAN: [1-6]
+  -
+    - J_CTRL_PAN_MOT: [1-3]
+    - W_PAN_MOT: [1-3]
+    - J_MOT_PAN: [1-3]
+  -
+    - J_CTRL_TILT_MOT: [1-3]
+    - W_TILT_MOT: [1-3]
+    - J_MOT_TILT: [1-3]
+  -
+    - J_CTRL_PAN_ENC: [1-6]
+    - W_PAN_ENC: [1-6]
+    - J_ENC_PAN: [1-6]
+  -
+    - J_CTRL_TILT_ENC: [1-6]
+    - W_TILT_ENC: [1-6]
+    - J_ENC_TILT: [1-6]

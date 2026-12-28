@@ -31,4 +31,6 @@ ecad/kicad/fp-info-cache
 *.db
 artifacts/firmware/*.elf
 artifacts/firmware/*.bin
+artifacts/firmware/*.so
+artifacts/firmware/*.dylib
 

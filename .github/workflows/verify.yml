@@ -26,19 +26,19 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Sync workspace (codegen + dev)
-        run: uv sync --frozen --extra codegen --group dev
+      - name: Sync workspace (codegen + cloud + mcp + dev)
+        run: uv sync --frozen --extra codegen --extra cloud --extra mcp --group dev
 
-      - name: Run Stage 1 blocking gate
+      - name: Run Stage 1 + static & unit test fast gates
         run: |
           uv run --no-sync factory verify --stage 1
           uv run --no-sync factory compile --check-diff --require-proto
           uv run --no-sync pytest tests/
-          uv run --no-sync ruff check factory infra tests
+          uv run --no-sync ruff check factory mcad cloud evals infra tests
           uv run --no-sync mypy factory tests
 
-  container-verification-smoke:
-    name: Verification Container Smoke (Stages 1-6 Tooling)
+  full-verification-plane:
+    name: Stages 1–6 Deterministic Verification Plane (Docker)
     runs-on: ubuntu-latest
     needs: [stage1-fast-check]
     steps:
@@ -64,10 +64,11 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Run headless Verification Plane smoke suite
+      - name: Run full Stages 1–6 Verification Plane & SiL Evals
         run: |
           docker run --rm --platform linux/amd64 \
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace \
+            -e PYTHONPATH=/workspace \
             physical-factory-verify:ci \
-            python3 infra/docker/smoke_verify.py
+            bash -c "factory verify && pytest -v tests/ evals/sil/"

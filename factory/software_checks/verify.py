@@ -1,0 +1,250 @@
+"""Stage 5 (`5_software_factory_build`) deterministic verification gate.
+
+Enforces context/foundation/factory-spec.yaml:
+  1. Strict HAL isolation (`hal_isolation: mandatory`, R-10): zero MCU headers in firmware/src/
+  2. Native host C compilation (`libpan_tilt_core.so/.dylib`) with `-Wall -Wextra -Werror`
+  3. Static analysis (`cppcheck`) when installed (Verification Plane Docker container)
+  4. Firmware C header <-> Cloud Protobuf (`telemetry_pb2.py`) contract compatibility
+  5. Optional FastAPI + SQLite round-trip smoke test when `cloud` extra is installed
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import platform
+import re
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from factory.icd.validator import load_and_validate_icd
+
+FORBIDDEN_SRC_INCLUDES = (
+    "esp_",
+    "freertos/",
+    "driver/",
+    "soc/",
+    "hal/",
+    "Arduino.h",
+    "icd_pins.h",
+)
+
+
+@dataclass(frozen=True)
+class SoftwareCheckIssue:
+    category: str
+    message: str
+
+
+def native_lib_path(repo_root: Path) -> Path:
+    ext = ".dylib" if platform.system() == "Darwin" else ".so"
+    return repo_root / f"artifacts/firmware/libpan_tilt_core{ext}"
+
+
+def check_hal_isolation(repo_root: Path) -> list[SoftwareCheckIssue]:
+    """Ensure firmware/src/ never includes MCU-specific or ESP-IDF headers."""
+    issues: list[SoftwareCheckIssue] = []
+    src_dir = repo_root / "firmware/src"
+    for path in sorted(src_dir.rglob("*")):
+        if path.suffix not in {".c", ".h", ".cpp", ".hpp"}:
+            continue
+        text = path.read_text(encoding="utf-8")
+        for line in text.splitlines():
+            stripped = line.strip()
+            if not stripped.startswith("#include"):
+                continue
+            for forbidden in FORBIDDEN_SRC_INCLUDES:
+                if forbidden in stripped:
+                    issues.append(
+                        SoftwareCheckIssue(
+                            "hal_isolation_violation",
+                            f"{path.relative_to(repo_root)} includes MCU-bound header: {stripped}",
+                        )
+                    )
+    return issues
+
+
+def build_native_sil_library(repo_root: Path, out_path: Path | None = None) -> Path:
+    """Compile firmware/src + host_mock HAL into a shared library for MuJoCo SiL."""
+    cc = shutil.which("gcc") or shutil.which("cc") or shutil.which("clang")
+    if cc is None:
+        raise RuntimeError("No C compiler (gcc/cc/clang) found on PATH")
+
+    target = out_path if out_path is not None else native_lib_path(repo_root)
+    target.parent.mkdir(parents=True, exist_ok=True)
+
+    sources = [
+        str(repo_root / "firmware/src/pan_tilt_controller.c"),
+        str(repo_root / "firmware/hal/host_mock/sil_bridge.c"),
+    ]
+    cmd = [
+        cc,
+        "-std=c11",
+        "-O2",
+        "-fPIC",
+        "-shared",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        f"-I{repo_root / 'firmware/generated'}",
+        f"-I{repo_root / 'firmware/src'}",
+        *sources,
+        "-lm",
+        "-o",
+        str(target),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        raise RuntimeError(f"Native firmware build failed:\n{proc.stderr}")
+
+    # Also syntax-check ESP32-S3 HAL wrapper against generated icd_pins.h & icd_limits.h
+    with tempfile.TemporaryDirectory() as tmpdir:
+        esp_obj = Path(tmpdir) / "app_main.o"
+        esp_cmd = [
+            cc,
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-c",
+            f"-I{repo_root / 'firmware/generated'}",
+            f"-I{repo_root / 'firmware/src'}",
+            str(repo_root / "firmware/hal/esp32s3/app_main.c"),
+            "-o",
+            str(esp_obj),
+        ]
+        esp_proc = subprocess.run(esp_cmd, capture_output=True, text=True, check=False)
+        if esp_proc.returncode != 0:
+            raise RuntimeError(f"ESP32-S3 HAL compile check failed:\n{esp_proc.stderr}")
+
+    return target
+
+
+def run_cppcheck(repo_root: Path) -> list[SoftwareCheckIssue]:
+    """Run cppcheck static analysis on firmware/src and firmware/hal when installed."""
+    cppcheck = shutil.which("cppcheck")
+    if cppcheck is None:
+        return []
+    proc = subprocess.run(
+        [
+            cppcheck,
+            "--error-exitcode=1",
+            "--enable=warning,performance,portability",
+            "--suppress=missingIncludeSystem",
+            f"-I{repo_root / 'firmware/generated'}",
+            f"-I{repo_root / 'firmware/src'}",
+            str(repo_root / "firmware/src"),
+            str(repo_root / "firmware/hal/host_mock"),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return [
+            SoftwareCheckIssue(
+                "cppcheck_finding",
+                f"cppcheck reported static analysis errors:\n{proc.stderr.strip()}",
+            )
+        ]
+    return []
+
+
+def verify_firmware_cloud_contract(repo_root: Path) -> list[SoftwareCheckIssue]:
+    """Verify icd_limits.h fault codes match cloud/generated/telemetry_pb2.py 1-to-1."""
+    issues: list[SoftwareCheckIssue] = []
+    limits_h = (repo_root / "firmware/generated/icd_limits.h").read_text(encoding="utf-8")
+    c_faults: dict[str, int] = {}
+    for m in re.finditer(r"ICD_(FAULT_[A-Z0-9_]+)\s*=\s*(\d+)", limits_h):
+        c_faults[m.group(1)] = int(m.group(2))
+
+    from cloud.generated import telemetry_pb2
+
+    pb: Any = telemetry_pb2
+    pb_faults = {k: int(v) for k, v in pb.FaultCode.items()}
+    if c_faults != pb_faults:
+        issues.append(
+            SoftwareCheckIssue(
+                "firmware_cloud_enum_drift",
+                f"icd_limits.h faults ({c_faults}) != telemetry_pb2.FaultCode ({pb_faults})",
+            )
+        )
+
+    # Round-trip a real TelemetryFrame through FastAPI + SQLite if cloud extra is installed
+    has_cloud = (
+        importlib.util.find_spec("fastapi") is not None
+        and importlib.util.find_spec("httpx") is not None
+    )
+    if has_cloud:
+        from fastapi.testclient import TestClient  # type: ignore[import-not-found]
+
+        from cloud.app.main import create_twin_app
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            app = create_twin_app(database_url=f"sqlite:///{tmpdir}/test_twin.db")
+            client = TestClient(app)
+            frame = pb.TelemetryFrame(
+                timestamp_us=1000,
+                sequence_id=42,
+                mode=pb.CONTROL_MODE_POSITION_DEG,
+                bus_voltage_v=24.0,
+                bus_current_a=0.45,
+                pcb_temp_c=31.5,
+                active_fault=pb.FAULT_NONE,
+                safety_enabled=True,
+            )
+            frame.pan.position_deg = 25.0
+            frame.tilt.position_deg = 15.0
+            resp = client.post(
+                "/api/v1/telemetry/protobuf",
+                content=frame.SerializeToString(),
+                headers={"Content-Type": "application/x-protobuf"},
+            )
+            if resp.status_code != 200 or resp.json().get("sequence_id") != 42:
+                issues.append(
+                    SoftwareCheckIssue(
+                        "cloud_ingest_failed",
+                        f"FastAPI Protobuf ingest failed: {resp.status_code} {resp.text}",
+                    )
+                )
+            latest = client.get("/api/v1/telemetry/latest")
+            if latest.status_code != 200 or latest.json().get("active_fault") != "FAULT_NONE":
+                issues.append(
+                    SoftwareCheckIssue(
+                        "cloud_query_failed",
+                        f"FastAPI latest query failed: {latest.status_code} {latest.text}",
+                    )
+                )
+
+    return issues
+
+
+def verify_stage5_software(repo_root: Path) -> tuple[dict[str, Any], list[SoftwareCheckIssue]]:
+    """Run complete Stage 5 blocking verification gate."""
+    icd, _req, s1_issues = load_and_validate_icd(repo_root / "spec/icd.yaml", repo_root=repo_root)
+    if s1_issues:
+        return {}, [SoftwareCheckIssue("stage1_invalid", i.message) for i in s1_issues]
+
+    issues: list[SoftwareCheckIssue] = []
+    issues.extend(check_hal_isolation(repo_root))
+
+    lib_path: Path | None = None
+    try:
+        lib_path = build_native_sil_library(repo_root)
+    except Exception as exc:  # noqa: BLE001
+        issues.append(SoftwareCheckIssue("firmware_compile_failed", str(exc)))
+
+    issues.extend(run_cppcheck(repo_root))
+    issues.extend(verify_firmware_cloud_contract(repo_root))
+
+    summary = {
+        "product_id": icd.product_metadata.id,
+        "native_sil_lib": str(lib_path.relative_to(repo_root)) if lib_path else None,
+        "cppcheck_available": shutil.which("cppcheck") is not None,
+        "cloud_tested": importlib.util.find_spec("fastapi") is not None,
+        "issue_count": len(issues),
+    }
+    return summary, issues

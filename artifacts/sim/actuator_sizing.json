@@ -1,0 +1,38 @@
+{
+  "joints": {
+    "pan": {
+      "peak_torque_nm": 0.0764,
+      "peak_utilization_pct": 4.99,
+      "rated_continuous_nm": 0.765,
+      "rated_peak_nm": 1.53,
+      "rms_torque_nm": 0.0544,
+      "rms_utilization_pct": 7.12
+    },
+    "tilt": {
+      "peak_torque_nm": 0.2701,
+      "peak_utilization_pct": 17.65,
+      "rated_continuous_nm": 0.765,
+      "rated_peak_nm": 1.53,
+      "rms_torque_nm": 0.1647,
+      "rms_utilization_pct": 21.53
+    }
+  },
+  "max_torque_utilization_pct": 21.53,
+  "mjcf_file": "artifacts/sim/robot.mjcf",
+  "power_estimate": {
+    "peak_electrical_w": 5.002,
+    "peak_mechanical_w": 0.639,
+    "peak_vbus_current_a": 0.208,
+    "power_budget_w": 96.0
+  },
+  "product_id": "pan_tilt_v01",
+  "render_png": "artifacts/sim/pan_tilt_render.png",
+  "schema_version": "cpf.actuator_sizing/v0.1",
+  "source_icd_sha256": "47884ae46a9bd08d5f5669e1cb4120c389fa260df6942269092d94b7a9e30644",
+  "workspace_check": {
+    "collisions": [],
+    "grid_points_tested": 121,
+    "reachability_pct": 100.0,
+    "self_collision_count": 0
+  }
+}

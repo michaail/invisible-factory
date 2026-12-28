@@ -1,0 +1,65 @@
+<!-- AUTO-GENERATED FROM spec/icd.yaml + artifacts/mcad/mass_properties.json
+     Product: pan_tilt_v01 | Payload: 0.500 kg
+     Source ICD SHA-256: 47884ae46a9bd08d5f5669e1cb4120c389fa260df6942269092d94b7a9e30644
+     Source MCAD SHA-256: 1ef1a627a0a30765396475746a154b7d84b2b70ed1c617f54796ff2bfd67db4c -->
+<mujoco model="pan_tilt_v01">
+  <compiler angle="degree" coordinate="local" meshdir="../mcad" inertiafromgeom="false" />
+  <option timestep="0.001000" gravity="0 0 -9.81" integrator="RK4" />
+  <visual>
+    <global offwidth="800" offheight="600" />
+    <headlight ambient="0.45 0.45 0.45" diffuse="0.7 0.7 0.7" />
+    <rgba haze="0.12 0.16 0.22 1" />
+  </visual>
+  <asset>
+    <texture name="grid_tex" type="2d" builtin="checker" rgb1="0.18 0.21 0.25" rgb2="0.24 0.28 0.33" width="256" height="256" />
+    <material name="floor_mat" texture="grid_tex" texrepeat="8 8" reflectance="0.15" />
+    <mesh name="vis_base_housing" file="base_housing.stl" scale="0.001 0.001 0.001" />
+    <mesh name="vis_pan_yoke" file="pan_yoke.stl" scale="0.001 0.001 0.001" />
+    <mesh name="vis_tilt_bracket" file="tilt_bracket.stl" scale="0.001 0.001 0.001" />
+    <mesh name="vis_payload_plate" file="payload_plate.stl" scale="0.001 0.001 0.001" />
+    <mesh name="vis_motor_pan" file="motor_pan.stl" scale="0.001 0.001 0.001" />
+    <mesh name="vis_motor_tilt" file="motor_tilt.stl" scale="0.001 0.001 0.001" />
+    <mesh name="col_base" file="COL_base.stl" scale="0.001 0.001 0.001" />
+    <mesh name="col_pan_yoke" file="COL_pan_yoke.stl" scale="0.001 0.001 0.001" />
+    <mesh name="col_tilt_bracket" file="COL_tilt_bracket.stl" scale="0.001 0.001 0.001" />
+  </asset>
+  <worldbody>
+    <light pos="0.4 -0.4 0.7" dir="-0.4 0.4 -0.7" diffuse="0.85 0.85 0.85" />
+    <camera name="iso_view" pos="0.26 -0.26 0.24" xyaxes="0.707 0.707 0.0 -0.35 0.35 0.87" />
+    <geom name="floor" type="plane" size="0.5 0.5 0.01" material="floor_mat" contype="0" conaffinity="0" />
+    <body name="base" pos="0 0 0">
+      <geom name="geom_vis_base_housing" type="mesh" mesh="vis_base_housing" rgba="0.20 0.24 0.29 1.0" contype="0" conaffinity="0" />
+      <geom name="geom_vis_motor_pan" type="mesh" mesh="vis_motor_pan" rgba="0.12 0.12 0.14 1.0" contype="0" conaffinity="0" />
+      <geom name="geom_col_base" type="mesh" mesh="col_base" rgba="0.2 0.2 0.2 0.0" contype="1" conaffinity="1" />
+      <body name="pan_yoke" pos="0.000000 0.000000 0.065000">
+        <inertial pos="0.000000 0.024006 0.026705" mass="0.241918" fullinertia="5.70983740e-04 1.64763841e-04 4.87485898e-04 0.00000000e+00 0.00000000e+00 -1.35286053e-04" />
+        <joint name="JNT_pan_z" type="hinge" axis="0.000000 0.000000 1.000000" limited="true" range="-170.000 170.000" damping="0.015000" frictionloss="0.020000" />
+        <geom name="geom_vis_pan_yoke" type="mesh" mesh="vis_pan_yoke" pos="-0.000000 -0.000000 -0.065000" rgba="0.76 0.79 0.83 1.0" contype="0" conaffinity="0" />
+        <geom name="geom_vis_motor_tilt" type="mesh" mesh="vis_motor_tilt" pos="-0.000000 -0.000000 -0.065000" rgba="0.12 0.12 0.14 1.0" contype="0" conaffinity="0" />
+        <geom name="geom_col_pan_yoke" type="mesh" mesh="col_pan_yoke" pos="-0.000000 -0.000000 -0.065000" rgba="0.7 0.7 0.7 0.0" contype="1" conaffinity="1" />
+        <body name="tilt_bracket" pos="0.000000 0.000000 0.050000">
+          <inertial pos="0.000000 0.000000 0.038422" mass="0.615706" fullinertia="5.58435463e-04 5.07750463e-04 5.31506333e-04 0.00000000e+00 0.00000000e+00 0.00000000e+00" />
+          <joint name="JNT_tilt_y" type="hinge" axis="0.000000 1.000000 0.000000" limited="true" range="-45.000 90.000" damping="0.015000" frictionloss="0.020000" />
+          <geom name="geom_vis_tilt_bracket" type="mesh" mesh="vis_tilt_bracket" pos="-0.000000 -0.000000 -0.115000" rgba="0.22 0.52 0.84 1.0" contype="0" conaffinity="0" />
+          <geom name="geom_vis_payload_plate" type="mesh" mesh="vis_payload_plate" pos="-0.000000 -0.000000 -0.115000" rgba="0.90 0.48 0.16 1.0" contype="0" conaffinity="0" />
+          <geom name="geom_col_tilt_bracket" type="mesh" mesh="col_tilt_bracket" pos="-0.000000 -0.000000 -0.115000" rgba="0.2 0.5 0.8 0.0" contype="1" conaffinity="1" />
+          <geom name="geom_col_payload" type="box" pos="0.000000 0.000000 0.045000" size="0.035000 0.035000 0.030000" rgba="0.16 0.68 0.52 0.92" contype="1" conaffinity="1" />
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="base" body2="pan_yoke" />
+    <exclude body1="pan_yoke" body2="tilt_bracket" />
+  </contact>
+  <actuator>
+    <motor name="pan_motor" joint="JNT_pan_z" ctrlrange="-1.5300 1.5300" ctrllimited="true" />
+    <motor name="tilt_motor" joint="JNT_tilt_y" ctrlrange="-1.5300 1.5300" ctrllimited="true" />
+  </actuator>
+  <sensor>
+    <jointpos name="enc_pan" joint="JNT_pan_z" />
+    <jointvel name="vel_pan" joint="JNT_pan_z" />
+    <jointpos name="enc_tilt" joint="JNT_tilt_y" />
+    <jointvel name="vel_tilt" joint="JNT_tilt_y" />
+  </sensor>
+</mujoco>

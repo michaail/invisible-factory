@@ -146,6 +146,6 @@ Phase 0 is complete and Phase 1 (`v0.1` vertical slice) can begin when:
 
 1. `[x]` All six items in the **Phase 0 Decision Log (`D-01` through `D-06`)** are locked.
 2. `[x]` One concrete **Pilot Product** (`pan_tilt_v01` 2-DOF desktop sensor gimbal) is selected and documented.
-3. `[ ]` Local workstation smoke tests confirm basic connectivity for chosen **Authoring MCPs** (`build123d`, `KiCad IPC MCP`) in read-only mode.
+3. `[x]` Local workstation smoke tests confirm basic connectivity for chosen **Authoring MCPs** (`build123d_mcp.py` 6 tools & `kicad_mcp.py` 7 strict read-only tools pass `pytest` governance tests; `git-lfs 3.8.1` configured; live desktop `KiCad 9.x` IPC ping explicitly deferred to Phase 1 Stage 4 ECAD authoring).
 4. `[x]` A minimal **Headless CI container** (`build123d` + `kicad-cli` 9.0.9 + `WireViz` + `MuJoCo` 4.2.0 + `CalculiX` 2.21 + `Gmsh` 5.0.0 + `PlatformIO` 6.2.0 + `pytest`) builds cleanly and passes `infra/docker/smoke_verify.py`.
-5. `[ ]` `spec/icd.yaml` v0.1 schema draft is committed to Git *(authored & Stage 1 verified; ready for Git commit)*.
+5. `[x]` `spec/icd.yaml` v0.1 schema draft is committed to Git (`95100f0` on `main`).

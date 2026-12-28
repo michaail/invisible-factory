@@ -1,0 +1,20 @@
+{
+  "applied_force_n": 34.0,
+  "frd_file": "artifacts/fea/tilt_bracket_stall.frd",
+  "inp_file": "artifacts/fea/tilt_bracket_stall.inp",
+  "load_case": "worst_case_stall_torque_1.53Nm_combined_shear_bending",
+  "material": "Al_6061_T6",
+  "max_displacement_mm": 0.00013,
+  "max_von_mises_mpa": 1.3978,
+  "mesh_nodes": 1471,
+  "mesh_tetrahedra": 4222,
+  "part": "tilt_bracket",
+  "passed": true,
+  "product_id": "pan_tilt_v01",
+  "safety_factor": 197.45,
+  "schema_version": "cpf.fea_summary/v0.1",
+  "solver": "CalculiX_ccx_C3D4",
+  "source_icd_sha256": "47884ae46a9bd08d5f5669e1cb4120c389fa260df6942269092d94b7a9e30644",
+  "target_min_safety_factor": 2.0,
+  "yield_strength_mpa": 276.0
+}
