@@ -1,0 +1,465 @@
+# ==============================================================================
+# CANONICAL INTERFACE CONTROL DOCUMENT (SSOT) — pan_tilt_v01
+# ==============================================================================
+# Conforms to: context/foundation/factory-spec.yaml (icd_contract.required_sections)
+# Canonical SI Units: mm, kg, deg, Nm, N, V, A, Hz (derived: W, s, ms)
+
+apiVersion: cpf.icd/v0.1
+kind: InterfaceControlDocument
+
+canonical_units:
+  length: mm
+  mass: kg
+  angle: deg
+  torque: Nm
+  force: N
+  voltage: V
+  current: A
+  frequency: Hz
+
+product_metadata:
+  id: pan_tilt_v01
+  name: "Desktop 2-DOF Motorized Camera/Sensor Pan-Tilt Gimbal"
+  version: "0.1.0"
+  target_environment: "indoor_lab_and_desktop_0_to_40C"
+  safety_class: "class_1_low_voltage_pinch_limited"
+  mcad_ownership_mode: "build123d_master"
+
+mechanical_interfaces:
+  envelope_mm:
+    x: 160.0
+    y: 160.0
+    z: 200.0
+  mass_budget_kg: 1.20
+  mounting_patterns:
+    - id: base_mount
+      standard: "4x_M4_square"
+      bolt_circle_or_pitch_mm: 90.0
+      hole_diameter_mm: 4.5
+      hole_count: 4
+      surface_frame: "base_bottom"
+    - id: payload_mount
+      standard: "4x_M3_camera_plate"
+      bolt_circle_or_pitch_mm: 36.0
+      hole_diameter_mm: 3.4
+      hole_count: 4
+      surface_frame: "tilt_payload_plate"
+    - id: controller_pcb_mount
+      standard: "4x_M3_standoff"
+      bolt_circle_or_pitch_mm: 62.0
+      hole_diameter_mm: 3.2
+      hole_count: 4
+      surface_frame: "base_electronics_bay"
+  keep_out_zones:
+    - id: pcb_rf_antenna_keepout
+      description: "ESP32-S3 2.4 GHz PCB antenna clearance — no metal fasteners or copper pour"
+      center_mm: [35.0, 0.0, 18.0]
+      size_mm: [20.0, 18.0, 15.0]
+      restricted_domains: ["mcad_metal", "ecad_copper"]
+    - id: harness_service_loop
+      description: "Flex harness routing channel through pan hollow shaft to tilt axis"
+      center_mm: [0.0, 0.0, 65.0]
+      size_mm: [24.0, 24.0, 40.0]
+      restricted_domains: ["mcad_solid"]
+    - id: payload_rear_clearance
+      description: "Optical sensor rear connector clearance during +90 deg tilt"
+      center_mm: [-30.0, 0.0, 115.0]
+      size_mm: [40.0, 60.0, 45.0]
+      restricted_domains: ["mcad_solid"]
+  link_parameters:
+    base_to_pan_shoulder_mm: 65.0
+    pan_to_tilt_axis_offset_mm: 50.0
+    tilt_axis_to_payload_com_mm: 45.0
+    base_wall_thickness_mm: 4.0
+    yoke_wall_thickness_mm: 5.0
+    tilt_bracket_thickness_mm: 4.0
+    pcb_outline_mm:
+      x: 70.0
+      y: 70.0
+      z: 1.6
+    collision_hull_prefix: "COL_"
+    joint_frame_prefix: "JNT_"
+
+kinematic_chain:
+  degrees_of_freedom: 2
+  cycle_time_s: 4.0
+  joints:
+    - id: pan
+      cad_frame: "JNT_pan_z"
+      type: revolute
+      parent_link: base
+      child_link: pan_yoke
+      axis: [0.0, 0.0, 1.0]
+      origin_mm: [0.0, 0.0, 65.0]
+      gear_ratio: 5.0
+      drivetrain_efficiency: 0.85
+      motor_continuous_torque_nm: 0.18
+      motor_peak_torque_nm: 0.36
+      joint_continuous_torque_nm: 0.765
+      joint_peak_torque_nm: 1.53
+      max_velocity_deg_s: 180.0
+      max_accel_deg_s2: 360.0
+      encoder_resolution_bits: 14
+      estimated_damping_nm_s_rad: 0.015
+      estimated_friction_nm: 0.02
+    - id: tilt
+      cad_frame: "JNT_tilt_y"
+      type: revolute
+      parent_link: pan_yoke
+      child_link: tilt_bracket
+      axis: [0.0, 1.0, 0.0]
+      origin_mm: [0.0, 0.0, 115.0]
+      gear_ratio: 5.0
+      drivetrain_efficiency: 0.85
+      motor_continuous_torque_nm: 0.18
+      motor_peak_torque_nm: 0.36
+      joint_continuous_torque_nm: 0.765
+      joint_peak_torque_nm: 1.53
+      max_velocity_deg_s: 150.0
+      max_accel_deg_s2: 300.0
+      encoder_resolution_bits: 14
+      estimated_damping_nm_s_rad: 0.015
+      estimated_friction_nm: 0.02
+  motion_limits:
+    pan:
+      min_deg: -170.0
+      max_deg: 170.0
+      soft_margin_deg: 5.0
+    tilt:
+      min_deg: -45.0
+      max_deg: 90.0
+      soft_margin_deg: 5.0
+  target_workspace:
+    pan_sweep_deg: [-165.0, 165.0]
+    tilt_sweep_deg: [-40.0, 85.0]
+    sample_grid_points: 121
+    allow_self_collision: false
+  payload_profile:
+    nominal_mass_kg: 0.50
+    overload_factor: 1.20
+    overload_mass_kg: 0.60
+    com_offset_mm: [0.0, 0.0, 45.0]
+    bounding_box_mm: [70.0, 70.0, 60.0]
+
+electrical_architecture:
+  power_budget_w: 96.0
+  derating_policy:
+    min_voltage_margin_pct: 30.0
+    min_current_margin_pct: 25.0
+    min_power_margin_pct: 25.0
+  power_rails:
+    - id: VBUS_24V
+      nominal_v: 24.0
+      min_v: 21.6
+      max_v: 26.4
+      transient_clamp_max_v: 28.0
+      max_current_a: 4.0
+      protection: "reverse_polarity_fet_and_24V_tvs_regen_clamp"
+    - id: VAUX_5V
+      nominal_v: 5.0
+      min_v: 4.75
+      max_v: 5.25
+      transient_clamp_max_v: 5.5
+      max_current_a: 1.5
+      protection: "synchronous_buck_ocp_and_ovp"
+    - id: VLOGIC_3V3
+      nominal_v: 3.3
+      min_v: 3.15
+      max_v: 3.45
+      transient_clamp_max_v: 3.6
+      max_current_a: 1.0
+      protection: "low_noise_ldo_or_buck_esd_clamp"
+  buses:
+    - id: CAN0
+      protocol: can_2_0b
+      mcu_peripheral: TWAI0
+      frequency_hz: 500000
+      rail: VLOGIC_3V3
+      transceiver: "SN65HVD230"
+      devices:
+        - id: host_controller
+          address: "0x100"
+          role: command_master
+        - id: pan_tilt_node
+          address: "0x200"
+          role: actuator_node
+    - id: SPI_SENSORS
+      protocol: spi
+      mcu_peripheral: SPI2
+      frequency_hz: 4000000
+      rail: VLOGIC_3V3
+      devices:
+        - id: enc_pan
+          part: "AS5048A"
+          chip_select_signal: ENC_PAN_CS_N
+        - id: enc_tilt
+          part: "AS5048A"
+          chip_select_signal: ENC_TILT_CS_N
+        - id: drv_pan
+          part: "DRV8316"
+          chip_select_signal: DRV_PAN_CS_N
+        - id: drv_tilt
+          part: "DRV8316"
+          chip_select_signal: DRV_TILT_CS_N
+    - id: I2C_SYS
+      protocol: i2c
+      mcu_peripheral: I2C0
+      frequency_hz: 400000
+      rail: VLOGIC_3V3
+      devices:
+        - id: bus_power_monitor
+          part: "INA226"
+          address: "0x40"
+        - id: pcb_temp_sensor
+          part: "TMP117"
+          address: "0x48"
+    - id: USB_DIAG
+      protocol: usb_cdc_jtag
+      mcu_peripheral: USB_SERIAL_JTAG
+      frequency_hz: 12000000
+      rail: VLOGIC_3V3
+      devices:
+        - id: local_bench_host
+          role: flash_and_diagnostics
+  actuator_drivers:
+    - id: drv_pan
+      joint_id: pan
+      ic_part: "DRV8316"
+      supply_rail: VBUS_24V
+      rated_operating_max_v: 35.0
+      rated_abs_max_v: 40.0
+      rated_peak_current_a: 8.0
+      rated_rms_current_a: 5.0
+      configured_current_limit_a: 2.5
+      pwm_frequency_hz: 25000
+      control_mode: "3phase_foc_mcpwm"
+    - id: drv_tilt
+      joint_id: tilt
+      ic_part: "DRV8316"
+      supply_rail: VBUS_24V
+      rated_operating_max_v: 35.0
+      rated_abs_max_v: 40.0
+      rated_peak_current_a: 8.0
+      rated_rms_current_a: 5.0
+      configured_current_limit_a: 2.5
+      pwm_frequency_hz: 25000
+      control_mode: "3phase_foc_mcpwm"
+  pin_assignments:
+    mcu: "ESP32-S3-WROOM-1"
+    reserved_system_pins: [0, 3, 26, 27, 28, 29, 30, 31, 32, 45, 46]
+    pins:
+      - signal: PAN_ISENSE_ADC
+        gpio: 1
+        direction: analog_in
+        net_name: "NET_PAN_ISENSE"
+        subsystem: drv_pan
+      - signal: TILT_ISENSE_ADC
+        gpio: 2
+        direction: analog_in
+        net_name: "NET_TILT_ISENSE"
+        subsystem: drv_tilt
+      - signal: PAN_PWM_A
+        gpio: 4
+        direction: out
+        net_name: "NET_PAN_PWM_A"
+        subsystem: drv_pan
+      - signal: PAN_PWM_B
+        gpio: 5
+        direction: out
+        net_name: "NET_PAN_PWM_B"
+        subsystem: drv_pan
+      - signal: PAN_PWM_C
+        gpio: 6
+        direction: out
+        net_name: "NET_PAN_PWM_C"
+        subsystem: drv_pan
+      - signal: PAN_DRV_NSLEEP
+        gpio: 7
+        direction: out
+        net_name: "NET_PAN_DRV_NSLEEP"
+        subsystem: drv_pan
+      - signal: PAN_DRV_NFAULT
+        gpio: 8
+        direction: in
+        net_name: "NET_PAN_DRV_NFAULT"
+        subsystem: drv_pan
+      - signal: TILT_PWM_A
+        gpio: 9
+        direction: out
+        net_name: "NET_TILT_PWM_A"
+        subsystem: drv_tilt
+      - signal: TILT_PWM_B
+        gpio: 10
+        direction: out
+        net_name: "NET_TILT_PWM_B"
+        subsystem: drv_tilt
+      - signal: TILT_PWM_C
+        gpio: 11
+        direction: out
+        net_name: "NET_TILT_PWM_C"
+        subsystem: drv_tilt
+      - signal: TILT_DRV_NSLEEP
+        gpio: 12
+        direction: out
+        net_name: "NET_TILT_DRV_NSLEEP"
+        subsystem: drv_tilt
+      - signal: TILT_DRV_NFAULT
+        gpio: 13
+        direction: in
+        net_name: "NET_TILT_DRV_NFAULT"
+        subsystem: drv_tilt
+      - signal: SAFETY_ENABLE_OUT
+        gpio: 14
+        direction: out
+        net_name: "NET_SAFETY_ENABLE"
+        subsystem: safety
+      - signal: SYS_I2C_SDA
+        gpio: 15
+        direction: bidir
+        net_name: "NET_I2C_SDA"
+        subsystem: I2C_SYS
+      - signal: SYS_I2C_SCL
+        gpio: 16
+        direction: out
+        net_name: "NET_I2C_SCL"
+        subsystem: I2C_SYS
+      - signal: CAN_TX
+        gpio: 17
+        direction: out
+        net_name: "NET_CAN_TX"
+        subsystem: CAN0
+      - signal: CAN_RX
+        gpio: 18
+        direction: in
+        net_name: "NET_CAN_RX"
+        subsystem: CAN0
+      - signal: USB_D_MINUS
+        gpio: 19
+        direction: bidir
+        net_name: "NET_USB_DN"
+        subsystem: USB_DIAG
+      - signal: USB_D_PLUS
+        gpio: 20
+        direction: bidir
+        net_name: "NET_USB_DP"
+        subsystem: USB_DIAG
+      - signal: ESTOP_SENSE_IN
+        gpio: 21
+        direction: in
+        net_name: "NET_ESTOP_N"
+        subsystem: safety
+      - signal: ENC_SPI_MOSI
+        gpio: 35
+        direction: out
+        net_name: "NET_SPI_MOSI"
+        subsystem: SPI_SENSORS
+      - signal: ENC_SPI_SCK
+        gpio: 36
+        direction: out
+        net_name: "NET_SPI_SCK"
+        subsystem: SPI_SENSORS
+      - signal: ENC_SPI_MISO
+        gpio: 37
+        direction: in
+        net_name: "NET_SPI_MISO"
+        subsystem: SPI_SENSORS
+      - signal: ENC_PAN_CS_N
+        gpio: 38
+        direction: out
+        net_name: "NET_ENC_PAN_CS_N"
+        subsystem: SPI_SENSORS
+      - signal: ENC_TILT_CS_N
+        gpio: 39
+        direction: out
+        net_name: "NET_ENC_TILT_CS_N"
+        subsystem: SPI_SENSORS
+      - signal: DRV_PAN_CS_N
+        gpio: 40
+        direction: out
+        net_name: "NET_DRV_PAN_CS_N"
+        subsystem: SPI_SENSORS
+      - signal: DRV_TILT_CS_N
+        gpio: 41
+        direction: out
+        net_name: "NET_DRV_TILT_CS_N"
+        subsystem: SPI_SENSORS
+      - signal: INA226_ALERT_N
+        gpio: 42
+        direction: in
+        net_name: "NET_INA226_ALERT_N"
+        subsystem: I2C_SYS
+      - signal: STATUS_LED
+        gpio: 48
+        direction: out
+        net_name: "NET_STATUS_LED"
+        subsystem: diagnostics
+  safety_interlocks:
+    - id: overcurrent_stall_cutoff
+      trigger: "phase_current_a > 2.5 OR following_error_deg > 10.0 for 50 ms"
+      action: "deassert_safety_enable_and_coast_drivers"
+      max_response_ms: 20.0
+    - id: encoder_dropout_interlock
+      trigger: "spi_crc_error_count >= 3 OR angle_frozen_while_torque_active"
+      action: "latch_fault_and_disable_pwm_outputs"
+      max_response_ms: 10.0
+    - id: bus_brownout_uvlo
+      trigger: "vbus_24v < 21.6 V"
+      action: "controlled_torque_zero_and_publish_brownout_fault"
+      max_response_ms: 15.0
+    - id: can_heartbeat_watchdog
+      trigger: "no_valid_can_heartbeat_for > 250 ms"
+      action: "ramp_velocity_to_zero_then_disable_drivers"
+      max_response_ms: 250.0
+    - id: hardware_estop_latch
+      trigger: "ESTOP_SENSE_IN == LOW"
+      action: "hardware_gate_cuts_drv8316_enable_immediately"
+      max_response_ms: 5.0
+
+software_contracts:
+  telemetry_schema_ref: "spec/contracts/telemetry.proto#pan_tilt.v1.TelemetryFrame"
+  command_schema_ref: "spec/contracts/telemetry.proto#pan_tilt.v1.CommandFrame"
+  control_loop_hz: 1000.0
+  telemetry_publish_hz: 50.0
+  can_heartbeat_timeout_ms: 250.0
+  fault_codes:
+    - code: 0
+      name: FAULT_NONE
+      severity: info
+      latching: false
+    - code: 1
+      name: FAULT_JOINT_JAM_OVERCURRENT
+      severity: critical
+      latching: true
+    - code: 2
+      name: FAULT_ENCODER_DROPOUT
+      severity: critical
+      latching: true
+    - code: 3
+      name: FAULT_BUS_BROWNOUT
+      severity: critical
+      latching: true
+    - code: 4
+      name: FAULT_CAN_HEARTBEAT_TIMEOUT
+      severity: error
+      latching: false
+    - code: 5
+      name: FAULT_THERMAL_LIMIT
+      severity: critical
+      latching: true
+    - code: 6
+      name: FAULT_SOFT_LIMIT_EXCEEDED
+      severity: warning
+      latching: false
+    - code: 7
+      name: FAULT_HARDWARE_ESTOP
+      severity: critical
+      latching: true
+
+verification_targets:
+  max_torque_utilization_pct: 70.0
+  min_fea_safety_factor: 2.0
+  max_settling_time_ms: 600.0
+  max_overshoot_pct: 5.0
+  max_steady_state_error:
+    value: 0.25
+    unit: deg

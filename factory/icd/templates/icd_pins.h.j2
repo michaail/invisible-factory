@@ -1,0 +1,26 @@
+/* AUTO-GENERATED FROM spec/icd.yaml — DO NOT EDIT MANUALLY.
+ * Product: {{ icd.product_metadata.id }} v{{ icd.product_metadata.version }}
+ * MCU: {{ icd.electrical_architecture.pin_assignments.mcu }}
+ * Source ICD SHA-256: {{ icd_sha256 }}
+ */
+#pragma once
+
+#include <stdint.h>
+
+#define ICD_PRODUCT_ID "{{ icd.product_metadata.id }}"
+#define ICD_PRODUCT_VERSION "{{ icd.product_metadata.version }}"
+#define ICD_SOURCE_SHA256 "{{ icd_sha256 }}"
+
+/* --- GPIO Pin Assignments ({{ icd.electrical_architecture.pin_assignments.mcu }}) --- */
+{% for pin in icd.electrical_architecture.pin_assignments.pins -%}
+#define PIN_{{ pin.signal }} ({{ pin.gpio }}U) /* {{ pin.direction }} | {{ pin.net_name }} | {{ pin.subsystem }} */
+{% endfor %}
+/* --- Communication Bus Frequencies (Hz) --- */
+{% for bus in icd.electrical_architecture.buses -%}
+#define BUS_{{ bus.id }}_FREQ_HZ ({{ bus.frequency_hz }}UL)
+{% for dev in bus.devices -%}
+{% if dev.address -%}
+#define BUS_{{ bus.id }}_{{ dev.id | upper }}_ADDR ({{ dev.address }}U)
+{% endif -%}
+{% endfor -%}
+{% endfor %}

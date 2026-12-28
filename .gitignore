@@ -5,3 +5,30 @@
 .env
 context/.DS_Store
 .DS_Store
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# Firmware / PlatformIO
+firmware/.pio/
+
+# KiCad local backups & lockfiles
+ecad/kicad/*-backups/
+ecad/kicad/*.lck
+ecad/kicad/~*.lck
+ecad/kicad/fp-info-cache
+
+# Local databases & ephemeral CI outputs
+*.sqlite3
+*.db
+artifacts/firmware/*.elf
+artifacts/firmware/*.bin
+

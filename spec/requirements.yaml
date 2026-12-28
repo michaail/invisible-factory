@@ -1,0 +1,107 @@
+# ==============================================================================
+# VERIFICATION REQUIREMENTS & TRACEABILITY MATRIX — pan_tilt_v01
+# ==============================================================================
+# Consumed by Stage 1 (spec validation) and Stage 6 (SiL/HIL traceability report).
+
+apiVersion: cpf.requirements/v0.1
+kind: RequirementsSpec
+product_id: pan_tilt_v01
+icd_ref: "spec/icd.yaml"
+
+requirements:
+  - id: REQ-MECH-001
+    stage: 2_mcad_sync_and_geometry_check
+    description: "Total mechanism dry mass (excluding 0.50 kg payload) shall not exceed 1.20 kg."
+    metric: total_mass_kg
+    operator: "<="
+    threshold: 1.20
+    unit: kg
+
+  - id: REQ-MECH-002
+    stage: 2_mcad_sync_and_geometry_check
+    description: "All generated custom B-Rep parts shall be watertight solids with zero static interference."
+    metric: interference_count
+    operator: "=="
+    threshold: 0
+    unit: count
+
+  - id: REQ-KIN-001
+    stage: 3_kinematics_dynamics_and_fea
+    description: "100% of target workspace (-165..+165 deg pan, -40..+85 deg tilt) shall be reachable with zero self-collisions."
+    metric: workspace_reachability_pct
+    operator: "=="
+    threshold: 100.0
+    unit: pct
+
+  - id: REQ-DYN-001
+    stage: 3_kinematics_dynamics_and_fea
+    description: "Peak and RMS joint torques across nominal duty cycle shall remain <= 70% of ICD joint rating."
+    metric: max_torque_utilization_pct
+    operator: "<="
+    threshold: 70.0
+    unit: pct
+
+  - id: REQ-FEA-001
+    stage: 3_kinematics_dynamics_and_fea
+    description: "Linear static FEA safety factor on load-bearing yoke and tilt brackets under worst-case stall torque shall be >= 2.0."
+    metric: min_fea_safety_factor
+    operator: ">="
+    threshold: 2.0
+    unit: ratio
+
+  - id: REQ-ECAD-001
+    stage: 4_ecad_and_harness_verification
+    description: "KiCad ERC/DRC shall report zero errors, netlist shall match ICD pinout 100%, and BOM components shall meet >= 30% V and >= 25% I/P derating."
+    metric: ecad_violation_count
+    operator: "=="
+    threshold: 0
+    unit: count
+
+  - id: REQ-CTRL-001
+    stage: 6_sil_and_hil_eval_suite
+    description: "Point-to-point step response (0->+90 deg pan, 0->+45 deg tilt) shall settle within 600 ms, <= 5% overshoot, and <= 0.25 deg steady-state error."
+    metric: settling_time_ms
+    operator: "<="
+    threshold: 600.0
+    unit: ms
+
+eval_scenarios:
+  nominal:
+    - id: EVAL-NOM-01
+      name: point_to_point_step_and_settle
+      description: "Simultaneous 0->+90 deg pan and 0->+45 deg tilt step at 0.50 kg payload."
+      verifies: [REQ-CTRL-001, REQ-DYN-001]
+    - id: EVAL-NOM-02
+      name: coupled_figure8_tracking
+      description: "Continuous multi-frequency sinusoidal pan/tilt tracking sweep at 0.50 kg payload."
+      verifies: [REQ-DYN-001]
+    - id: EVAL-NOM-03
+      name: boundary_homing_and_soft_stop_sweep
+      description: "Full-envelope sweep near +-170 deg pan and -45..+90 deg tilt soft stops."
+      verifies: [REQ-KIN-001]
+  fault_injection:
+    - id: EVAL-FLT-01
+      name: jammed_joint_hard_stall
+      expected_fault_code: FAULT_JOINT_JAM_OVERCURRENT
+      max_response_ms: 20.0
+      description: "Lock tilt axis mid-slew; verify overcurrent/following-error trip and torque cutoff."
+    - id: EVAL-FLT-02
+      name: encoder_spi_dropout
+      expected_fault_code: FAULT_ENCODER_DROPOUT
+      max_response_ms: 10.0
+      description: "Inject AS5048A SPI CRC/frozen count dropout; verify fault latch and PWM disable."
+    - id: EVAL-FLT-03
+      name: supply_rail_brownout
+      expected_fault_code: FAULT_BUS_BROWNOUT
+      max_response_ms: 15.0
+      description: "Drop VBUS_24V below 21.6 V; verify safe zero-torque transition and telemetry fault."
+    - id: EVAL-FLT-04
+      name: can_heartbeat_loss
+      expected_fault_code: FAULT_CAN_HEARTBEAT_TIMEOUT
+      max_response_ms: 250.0
+      description: "Halt incoming CAN heartbeat frames; verify watchdog ramp-down and driver disable."
+    - id: EVAL-FLT-05
+      name: payload_overload_plus_20pct
+      expected_fault_code: FAULT_NONE
+      max_response_ms: 600.0
+      description: "Run nominal trajectory with 0.60 kg (+20%) payload and +-20% inertia/friction randomization; verify stability with zero false fault trips."

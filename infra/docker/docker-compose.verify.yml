@@ -1,0 +1,21 @@
+# Local Verification Plane runner (1-to-1 parity with GitHub Actions `verify.yml`)
+# Usage:
+#   docker compose -f infra/docker/docker-compose.verify.yml build
+#   docker compose -f infra/docker/docker-compose.verify.yml run --rm verify
+services:
+  verify:
+    image: physical-factory-verify:local
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.verify
+      target: verify-all
+      args:
+        PREWARM_ESP32: "false"
+    working_dir: /workspace
+    volumes:
+      - ../..:/workspace
+      - /opt/venv
+    environment:
+      MUJOCO_GL: osmesa
+    command: ["python3", "infra/docker/smoke_verify.py"]

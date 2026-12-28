@@ -146,8 +146,8 @@ physical-factory/
 
 ## 6. Phase 0 Implementation Checklist (Closing Exit Criteria #3–#5)
 
-1. `[ ]` **Initialize Monorepo & Git-LFS:** Add `.gitignore`, `.gitattributes` (Git-LFS), `pyproject.toml` (`uv` Python 3.12 workspace), directory skeleton, and `factory` CLI scaffold (`INF-01`, `INF-02`).
-2. `[ ]` **Author `spec/icd.yaml` v0.1 & Schema Compiler (Exit Criterion #5):** Commit `pan_tilt_v01` `spec/icd.yaml` (all 6 `icd_contract.required_sections`), `spec/requirements.yaml`, `spec/contracts/telemetry.proto`, Pydantic v2 validator, and Stage 1 smoke check.
-3. `[ ]` **Build & Smoke-Test Headless Verification Container (Exit Criterion #4):** Author `infra/docker/Dockerfile.verify` (`build123d` + `kicad-cli` + `WireViz` + `MuJoCo` + `CalculiX` + `PlatformIO` + `pytest`), build cleanly, and run a hello-world verification across every tool.
-4. `[ ]` **Install Local Workstation Prerequisites & Smoke-Test Authoring MCPs (Exit Criterion #3):** Install `git-lfs` and `KiCad 9.x` on macOS, implement read-only `infra/mcp/build123d_mcp.py` & `infra/mcp/kicad_mcp.py` (`<= 40` tools), and verify read-only connectivity.
-5. `[ ]` **Wire GitHub Actions Skeleton (`INF-04`):** Add `.github/workflows/verify.yml` and `.github/workflows/build-verify-image.yml` mirroring local Docker verification.
+1. `[x]` **Initialize Monorepo & Git-LFS:** Add `.gitignore`, `.gitattributes` (Git-LFS), `pyproject.toml` (`uv` Python 3.12 workspace), directory skeleton, and `factory` CLI scaffold (`INF-01`, `INF-02`).
+2. `[x]` **Author `spec/icd.yaml` v0.1 & Schema Compiler (Exit Criterion #5):** Commit `pan_tilt_v01` `spec/icd.yaml` (all 6 `icd_contract.required_sections`), `spec/requirements.yaml`, `spec/contracts/telemetry.proto`, Pydantic v2 validator, and Stage 1 smoke check.
+3. `[x]` **Build & Smoke-Test Headless Verification Container (Exit Criterion #4):** `infra/docker/Dockerfile.verify` (`verify-all`, `linux/amd64`) built cleanly and passed all 7 checks in `infra/docker/smoke_verify.py` (`Stage 1/pytest`, `build123d`, `MuJoCo 4.2.0`, `kicad-cli 9.0.9`, `WireViz+Graphviz`, `CalculiX 2.21 + Gmsh 5.0.0`, `PlatformIO 6.2.0 + gcc 13.3`).
+4. `[ ]` **Install Local Workstation Prerequisites & Smoke-Test Authoring MCPs (Exit Criterion #3):** Scoped read-only `infra/mcp/build123d_mcp.py` (6 tools) and `infra/mcp/kicad_mcp.py` (7 tools) plus `infra/mcp/mcp.example.json` are implemented and pass `pytest` governance tests (`<= 40` tools, zero write tools); live desktop smoke test pending installing `git-lfs` and `KiCad 9.x` on macOS.
+5. `[x]` **Wire GitHub Actions Skeleton (`INF-04`):** Added `.github/workflows/verify.yml` and `.github/workflows/build-verify-image.yml` mirroring local Docker verification.

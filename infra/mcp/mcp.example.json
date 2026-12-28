@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "physical-factory-build123d": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/Users/michalklos/Projects/ai/physical-factory",
+        "--extra",
+        "mcp",
+        "--extra",
+        "mcad",
+        "python",
+        "infra/mcp/build123d_mcp.py"
+      ]
+    },
+    "physical-factory-kicad-readonly": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/Users/michalklos/Projects/ai/physical-factory",
+        "--extra",
+        "mcp",
+        "python",
+        "infra/mcp/kicad_mcp.py"
+      ]
+    }
+  }
+}

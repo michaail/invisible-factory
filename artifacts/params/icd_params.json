@@ -1,0 +1,183 @@
+{
+  "canonical_units": {
+    "angle": "deg",
+    "current": "A",
+    "force": "N",
+    "frequency": "Hz",
+    "length": "mm",
+    "mass": "kg",
+    "torque": "Nm",
+    "voltage": "V"
+  },
+  "envelope_mm": {
+    "x": 160.0,
+    "y": 160.0,
+    "z": 200.0
+  },
+  "joints": [
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "cad_frame": "JNT_pan_z",
+      "child_link": "pan_yoke",
+      "id": "pan",
+      "joint_continuous_torque_nm": 0.765,
+      "joint_peak_torque_nm": 1.53,
+      "limits_deg": {
+        "max_deg": 170.0,
+        "min_deg": -170.0,
+        "soft_margin_deg": 5.0
+      },
+      "origin_mm": [
+        0.0,
+        0.0,
+        65.0
+      ],
+      "parent_link": "base",
+      "type": "revolute"
+    },
+    {
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "cad_frame": "JNT_tilt_y",
+      "child_link": "tilt_bracket",
+      "id": "tilt",
+      "joint_continuous_torque_nm": 0.765,
+      "joint_peak_torque_nm": 1.53,
+      "limits_deg": {
+        "max_deg": 90.0,
+        "min_deg": -45.0,
+        "soft_margin_deg": 5.0
+      },
+      "origin_mm": [
+        0.0,
+        0.0,
+        115.0
+      ],
+      "parent_link": "pan_yoke",
+      "type": "revolute"
+    }
+  ],
+  "keep_out_zones": [
+    {
+      "center_mm": [
+        35.0,
+        0.0,
+        18.0
+      ],
+      "description": "ESP32-S3 2.4 GHz PCB antenna clearance \u2014 no metal fasteners or copper pour",
+      "id": "pcb_rf_antenna_keepout",
+      "restricted_domains": [
+        "mcad_metal",
+        "ecad_copper"
+      ],
+      "size_mm": [
+        20.0,
+        18.0,
+        15.0
+      ]
+    },
+    {
+      "center_mm": [
+        0.0,
+        0.0,
+        65.0
+      ],
+      "description": "Flex harness routing channel through pan hollow shaft to tilt axis",
+      "id": "harness_service_loop",
+      "restricted_domains": [
+        "mcad_solid"
+      ],
+      "size_mm": [
+        24.0,
+        24.0,
+        40.0
+      ]
+    },
+    {
+      "center_mm": [
+        -30.0,
+        0.0,
+        115.0
+      ],
+      "description": "Optical sensor rear connector clearance during +90 deg tilt",
+      "id": "payload_rear_clearance",
+      "restricted_domains": [
+        "mcad_solid"
+      ],
+      "size_mm": [
+        40.0,
+        60.0,
+        45.0
+      ]
+    }
+  ],
+  "link_parameters": {
+    "base_to_pan_shoulder_mm": 65.0,
+    "base_wall_thickness_mm": 4.0,
+    "collision_hull_prefix": "COL_",
+    "joint_frame_prefix": "JNT_",
+    "pan_to_tilt_axis_offset_mm": 50.0,
+    "pcb_outline_mm": {
+      "x": 70.0,
+      "y": 70.0,
+      "z": 1.6
+    },
+    "tilt_axis_to_payload_com_mm": 45.0,
+    "tilt_bracket_thickness_mm": 4.0,
+    "yoke_wall_thickness_mm": 5.0
+  },
+  "mass_budget_kg": 1.2,
+  "mcad_ownership_mode": "build123d_master",
+  "mounting_patterns": [
+    {
+      "bolt_circle_or_pitch_mm": 90.0,
+      "hole_count": 4,
+      "hole_diameter_mm": 4.5,
+      "id": "base_mount",
+      "standard": "4x_M4_square",
+      "surface_frame": "base_bottom"
+    },
+    {
+      "bolt_circle_or_pitch_mm": 36.0,
+      "hole_count": 4,
+      "hole_diameter_mm": 3.4,
+      "id": "payload_mount",
+      "standard": "4x_M3_camera_plate",
+      "surface_frame": "tilt_payload_plate"
+    },
+    {
+      "bolt_circle_or_pitch_mm": 62.0,
+      "hole_count": 4,
+      "hole_diameter_mm": 3.2,
+      "id": "controller_pcb_mount",
+      "standard": "4x_M3_standoff",
+      "surface_frame": "base_electronics_bay"
+    }
+  ],
+  "payload_profile": {
+    "bounding_box_mm": [
+      70.0,
+      70.0,
+      60.0
+    ],
+    "com_offset_mm": [
+      0.0,
+      0.0,
+      45.0
+    ],
+    "nominal_mass_kg": 0.5,
+    "overload_factor": 1.2,
+    "overload_mass_kg": 0.6
+  },
+  "product_id": "pan_tilt_v01",
+  "product_version": "0.1.0",
+  "schema_version": "cpf.params/v0.1",
+  "source_icd_sha256": "47884ae46a9bd08d5f5669e1cb4120c389fa260df6942269092d94b7a9e30644"
+}

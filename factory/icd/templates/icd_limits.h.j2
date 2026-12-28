@@ -1,0 +1,43 @@
+/* AUTO-GENERATED FROM spec/icd.yaml — DO NOT EDIT MANUALLY.
+ * Product: {{ icd.product_metadata.id }} v{{ icd.product_metadata.version }}
+ * Canonical SI Units: mm, kg, deg, Nm, N, V, A, Hz
+ * Source ICD SHA-256: {{ icd_sha256 }}
+ */
+#pragma once
+
+#include <stdint.h>
+
+#define ICD_DEGREES_OF_FREEDOM ({{ icd.kinematic_chain.degrees_of_freedom }}U)
+#define ICD_CONTROL_LOOP_HZ ({{ "%.1f" | format(icd.software_contracts.control_loop_hz) }}f)
+#define ICD_TELEMETRY_PUBLISH_HZ ({{ "%.1f" | format(icd.software_contracts.telemetry_publish_hz) }}f)
+#define ICD_CAN_HEARTBEAT_TIMEOUT_MS ({{ "%.1f" | format(icd.software_contracts.can_heartbeat_timeout_ms) }}f)
+
+/* --- Joint Motion & Torque Limits --- */
+{% for joint in icd.kinematic_chain.joints -%}
+{% set lim = icd.kinematic_chain.motion_limits[joint.id] -%}
+#define JOINT_{{ joint.id | upper }}_MIN_DEG ({{ "%.3f" | format(lim.min_deg) }}f)
+#define JOINT_{{ joint.id | upper }}_MAX_DEG ({{ "%.3f" | format(lim.max_deg) }}f)
+#define JOINT_{{ joint.id | upper }}_SOFT_MARGIN_DEG ({{ "%.3f" | format(lim.soft_margin_deg) }}f)
+#define JOINT_{{ joint.id | upper }}_MAX_VEL_DEG_S ({{ "%.3f" | format(joint.max_velocity_deg_s) }}f)
+#define JOINT_{{ joint.id | upper }}_MAX_ACCEL_DEG_S2 ({{ "%.3f" | format(joint.max_accel_deg_s2) }}f)
+#define JOINT_{{ joint.id | upper }}_CONT_TORQUE_NM ({{ "%.4f" | format(joint.joint_continuous_torque_nm) }}f)
+#define JOINT_{{ joint.id | upper }}_PEAK_TORQUE_NM ({{ "%.4f" | format(joint.joint_peak_torque_nm) }}f)
+#define JOINT_{{ joint.id | upper }}_GEAR_RATIO ({{ "%.3f" | format(joint.gear_ratio) }}f)
+#define JOINT_{{ joint.id | upper }}_ENCODER_BITS ({{ joint.encoder_resolution_bits }}U)
+{% endfor %}
+/* --- Power Rail Thresholds (V, A) --- */
+{% for rail in icd.electrical_architecture.power_rails -%}
+#define RAIL_{{ rail.id }}_NOMINAL_V ({{ "%.3f" | format(rail.nominal_v) }}f)
+#define RAIL_{{ rail.id }}_MIN_V ({{ "%.3f" | format(rail.min_v) }}f)
+#define RAIL_{{ rail.id }}_MAX_V ({{ "%.3f" | format(rail.max_v) }}f)
+#define RAIL_{{ rail.id }}_MAX_CURRENT_A ({{ "%.3f" | format(rail.max_current_a) }}f)
+{% endfor %}
+/* --- Actuator Driver Limits (A, Hz) --- */
+{% for drv in icd.electrical_architecture.actuator_drivers -%}
+#define DRIVER_{{ drv.id | upper }}_CURRENT_LIMIT_A ({{ "%.3f" | format(drv.configured_current_limit_a) }}f)
+#define DRIVER_{{ drv.id | upper }}_PWM_FREQ_HZ ({{ drv.pwm_frequency_hz }}UL)
+{% endfor %}
+/* --- Canonical Fault Codes (synced with spec/contracts/telemetry.proto) --- */
+typedef enum {
+{% for fault in icd.software_contracts.fault_codes %}    ICD_{{ fault.name }} = {{ fault.code }},
+{% endfor %}} icd_fault_code_t;

@@ -1,0 +1,85 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "physical-factory"
+version = "0.1.0"
+description = "Cyber-Physical Product Factory (cpf.factory/v0.1) — ICD-driven MCAD, ECAD, Sim/FEA, Firmware, Cloud & SiL/HIL pipeline"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "jinja2>=3.1.5",
+    "jsonschema>=4.23.0",
+    "protobuf>=5.29.0",
+    "pydantic>=2.10.0",
+    "pyyaml>=6.0.2",
+    "rich>=13.9.0",
+    "typer>=0.15.0",
+]
+
+[project.optional-dependencies]
+codegen = [
+    "grpcio-tools>=1.68.0",
+]
+cloud = [
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "sqlalchemy>=2.0.36",
+    "uvicorn[standard]>=0.34.0",
+    "websockets>=14.0",
+]
+mcad = [
+    "build123d>=0.8.0",
+    "numpy>=2.1.0",
+    "trimesh>=4.5.0",
+]
+sim = [
+    "gmsh>=4.13.0",
+    "mujoco>=3.2.0",
+    "numpy>=2.1.0",
+    "scipy>=1.14.0",
+]
+ecad = [
+    "wireviz>=0.4.1",
+]
+mcp = [
+    "kicad-python>=0.2.0",
+    "mcp>=2.0.0",
+]
+hil = [
+    "esptool>=4.8.0",
+    "pyserial>=3.5",
+    "python-can>=4.5.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.14.0",
+    "pytest>=8.3.4",
+    "ruff>=0.9.0",
+    "types-jsonschema>=4.23.0",
+    "types-pyyaml>=6.0.12",
+]
+
+[project.scripts]
+factory = "factory.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["factory"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "evals"]
+addopts = "-q"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true

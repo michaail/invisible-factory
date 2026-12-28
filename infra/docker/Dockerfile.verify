@@ -1,0 +1,125 @@
+# syntax=docker/dockerfile:1.7
+# ==============================================================================
+# CYBER-PHYSICAL PRODUCT FACTORY — HEADLESS VERIFICATION PLANE CONTAINER
+# ==============================================================================
+# Ref: context/phase0/phase_0_infrastructure_tech_stack.md (INF-05, INF-R01, INF-R03)
+# Target architecture: linux/amd64 (bit-identical parity between Apple Silicon local Docker
+# via Rosetta 2 and GitHub Actions ubuntu-latest runners).
+#
+# Multi-stage targets:
+#   - base        : Ubuntu 24.04 + Python 3.12 + uv + git/git-lfs + build-essential + cmake + cppcheck + graphviz
+#   - mcad-sim    : base + build123d (OCP) + MuJoCo (OSMesa) + Gmsh + CalculiX (ccx)
+#   - ecad        : base + KiCad 9.x (kicad-cli headless) + WireViz
+#   - firmware    : base + PlatformIO (with optional pre-warmed espressif32 toolchain)
+#   - verify-all  : Unified Phase 0 Exit Criterion #4 container (default target)
+
+# ------------------------------------------------------------------------------
+# Stage 1: Base OS + Core Native Build & Python Tooling
+# ------------------------------------------------------------------------------
+FROM --platform=linux/amd64 ubuntu:24.04 AS base
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_PREFERENCE=only-system \
+    MUJOCO_GL=osmesa \
+    PLATFORMIO_CORE_DIR=/opt/platformio \
+    PATH="/root/.local/bin:/opt/venv/bin:${PATH}"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    ca-certificates \
+    cmake \
+    cppcheck \
+    curl \
+    git \
+    git-lfs \
+    gnupg \
+    graphviz \
+    protobuf-compiler \
+    python3 \
+    python3-dev \
+    python3-venv \
+    software-properties-common \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:0.6 /uv /uvx /usr/local/bin/
+
+WORKDIR /workspace
+
+# ------------------------------------------------------------------------------
+# Stage 2: MCAD (build123d) + Rigid-Body Sim (MuJoCo) + Linear FEA (Gmsh/CalculiX)
+# ------------------------------------------------------------------------------
+FROM base AS mcad-sim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    calculix-ccx \
+    gmsh \
+    libexpat1 \
+    libfontconfig1 \
+    libgl1 \
+    libglu1-mesa \
+    libosmesa6 \
+    libxext6 \
+    libxi6 \
+    libxmu6 \
+    libxrender1 \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv
+COPY pyproject.toml uv.lock README.md /workspace/
+COPY factory /workspace/factory
+RUN uv sync --frozen --no-dev --extra codegen --extra mcad --extra sim
+
+# ------------------------------------------------------------------------------
+# Stage 3: ECAD Headless Verification (KiCad 9.x kicad-cli + WireViz)
+# ------------------------------------------------------------------------------
+FROM base AS ecad
+
+RUN add-apt-repository -y ppa:kicad/kicad-9.0-releases \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends kicad \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv
+COPY pyproject.toml uv.lock README.md /workspace/
+COPY factory /workspace/factory
+RUN uv sync --frozen --no-dev --extra ecad
+
+# ------------------------------------------------------------------------------
+# Stage 4: Embedded Firmware Verification (PlatformIO + Host GCC/CMake)
+# ------------------------------------------------------------------------------
+FROM base AS firmware
+
+ARG PREWARM_ESP32=false
+
+RUN uv tool install platformio
+
+# Optional offline CI pre-warm for ESP32-S3 platform packages (INF-R03)
+RUN if [ "$PREWARM_ESP32" = "true" ]; then \
+        pio pkg install -g -p espressif32; \
+    fi
+
+# ------------------------------------------------------------------------------
+# Stage 5: Unified Verification Plane Image (`verify-all`)
+# ------------------------------------------------------------------------------
+FROM mcad-sim AS verify-all
+
+ARG PREWARM_ESP32=false
+
+# Install headless KiCad 9.x (`kicad-cli`) without 3D library bloat
+RUN add-apt-repository -y ppa:kicad/kicad-9.0-releases \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends kicad \
+    && rm -rf /var/lib/apt/lists/*
+
+# Sync complete verification Python graph (Stage 1-6 + cloud + dev test/lint tools)
+RUN uv sync --frozen --extra codegen --extra mcad --extra sim --extra ecad --extra cloud --group dev
+
+# Install PlatformIO CLI (and optionally pre-bake espressif32 for offline Stage 5 CI)
+RUN uv tool install platformio \
+    && if [ "$PREWARM_ESP32" = "true" ]; then \
+        pio pkg install -g -p espressif32; \
+    fi
+
+CMD ["python3", "infra/docker/smoke_verify.py"]
