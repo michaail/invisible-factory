@@ -113,8 +113,8 @@ RUN add-apt-repository -y ppa:kicad/kicad-9.0-releases \
     && apt-get install -y --no-install-recommends kicad \
     && rm -rf /var/lib/apt/lists/*
 
-# Sync complete verification Python graph (Stage 1-6 + cloud + dev test/lint tools)
-RUN uv sync --frozen --extra codegen --extra mcad --extra sim --extra ecad --extra cloud --group dev
+# Sync complete verification Python graph (Stage 1-6 + cloud + twin + dev test/lint tools)
+RUN uv sync --frozen --extra codegen --extra mcad --extra sim --extra ecad --extra cloud --extra twin --group dev
 
 # Install PlatformIO CLI (and optionally pre-bake espressif32 for offline Stage 5 CI)
 RUN uv tool install platformio \

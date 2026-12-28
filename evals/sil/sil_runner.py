@@ -155,29 +155,79 @@ def run_sil_eval_suite(repo_root: Path) -> tuple[dict[str, Any], list[SilIssue]]
     times_ms: list[float] = []
     pan_hist: list[float] = []
     tilt_hist: list[float] = []
+    pan_tau_hist: list[float] = []
+    tilt_tau_hist: list[float] = []
     max_tau_pan = 0.0
     max_tau_tilt = 0.0
     faults_nom1 = 0
 
-    for step_idx in range(1200):  # 1.2 s
-        inp = _new_inputs(90.0, 45.0)
-        inp.pan_pos_deg = math.degrees(float(data.qpos[0]))
-        inp.pan_vel_deg_s = math.degrees(float(data.qvel[0]))
-        inp.tilt_pos_deg = math.degrees(float(data.qpos[1]))
-        inp.tilt_vel_deg_s = math.degrees(float(data.qvel[1]))
-        lib.sil_step(ctypes.byref(inp), ctypes.byref(out))
+    from cloud.generated import telemetry_pb2
+    from cloud.twin.mcap_logger import PanTiltMcapRecorder, write_step_response_svg
 
-        data.ctrl[0] = float(out.pan_torque_nm)
-        data.ctrl[1] = float(out.tilt_torque_nm)
-        mujoco.mj_step(model, data)
+    pb: Any = telemetry_pb2
+    mcap_path = repo_root / "artifacts/sim/sil_step_response.mcap"
+    rec: PanTiltMcapRecorder | None = None
+    if PanTiltMcapRecorder.is_available():
+        rec = PanTiltMcapRecorder(mcap_path)
+        rec.__enter__()
 
-        times_ms.append((step_idx + 1) * dt * 1000.0)
-        pan_hist.append(math.degrees(float(data.qpos[0])))
-        tilt_hist.append(math.degrees(float(data.qpos[1])))
-        max_tau_pan = max(max_tau_pan, abs(float(out.pan_torque_nm)))
-        max_tau_tilt = max(max_tau_tilt, abs(float(out.tilt_torque_nm)))
-        if out.active_fault != 0:
-            faults_nom1 += 1
+    try:
+        for step_idx in range(1200):  # 1.2 s
+            inp = _new_inputs(90.0, 45.0)
+            inp.pan_pos_deg = math.degrees(float(data.qpos[0]))
+            inp.pan_vel_deg_s = math.degrees(float(data.qvel[0]))
+            inp.tilt_pos_deg = math.degrees(float(data.qpos[1]))
+            inp.tilt_vel_deg_s = math.degrees(float(data.qvel[1]))
+            lib.sil_step(ctypes.byref(inp), ctypes.byref(out))
+
+            data.ctrl[0] = float(out.pan_torque_nm)
+            data.ctrl[1] = float(out.tilt_torque_nm)
+            mujoco.mj_step(model, data)
+
+            t_ms = (step_idx + 1) * dt * 1000.0
+            p_deg = math.degrees(float(data.qpos[0]))
+            t_deg = math.degrees(float(data.qpos[1]))
+            times_ms.append(t_ms)
+            pan_hist.append(p_deg)
+            tilt_hist.append(t_deg)
+            pan_tau_hist.append(float(out.pan_torque_nm))
+            tilt_tau_hist.append(float(out.tilt_torque_nm))
+            max_tau_pan = max(max_tau_pan, abs(float(out.pan_torque_nm)))
+            max_tau_tilt = max(max_tau_tilt, abs(float(out.tilt_torque_nm)))
+            if out.active_fault != 0:
+                faults_nom1 += 1
+
+            # Record at 50 Hz (every 20 ticks = ICD_TELEMETRY_PUBLISH_HZ) into Lichtblick .mcap
+            if rec is not None and step_idx % 20 == 0:
+                frame = pb.TelemetryFrame(
+                    timestamp_us=int(t_ms * 1000.0),
+                    sequence_id=(step_idx // 20) + 1,
+                    mode=pb.CONTROL_MODE_POSITION_DEG,
+                    bus_voltage_v=24.0,
+                    bus_current_a=0.45,
+                    pcb_temp_c=32.0,
+                    active_fault=int(out.active_fault),
+                    safety_enabled=bool(out.safety_enabled),
+                )
+                frame.pan.position_deg = p_deg
+                frame.pan.torque_nm = float(out.pan_torque_nm)
+                frame.tilt.position_deg = t_deg
+                frame.tilt.torque_nm = float(out.tilt_torque_nm)
+                rec.write_telemetry(frame, int(t_ms * 1e6))
+    finally:
+        if rec is not None:
+            rec.__exit__(None, None, None)
+
+    write_step_response_svg(
+        out_path=repo_root / "artifacts/sim/sil_step_response.svg",
+        times_ms=times_ms,
+        pan_deg=pan_hist,
+        tilt_deg=tilt_hist,
+        pan_target_deg=90.0,
+        tilt_target_deg=45.0,
+        pan_tau_nm=pan_tau_hist,
+        tilt_tau_nm=tilt_tau_hist,
+    )
 
     pan_m = _compute_step_metrics(times_ms, pan_hist, 90.0, band_deg=1.0)
     tilt_m = _compute_step_metrics(times_ms, tilt_hist, 45.0, band_deg=0.75)

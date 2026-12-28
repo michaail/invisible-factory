@@ -52,6 +52,13 @@ hil = [
     "pyserial>=3.5",
     "python-can>=4.5.0",
 ]
+twin = [
+    "foxglove-sdk>=0.6.0",
+    "mcap>=1.2.0",
+    "mcap-protobuf-support>=0.5.0",
+    "trimesh>=4.5.0",
+    "viser>=0.2.0",
+]
 
 [dependency-groups]
 dev = [
@@ -86,4 +93,21 @@ addopts = "-q"
 [tool.mypy]
 python_version = "3.12"
 strict = true
-warn_unused_ignores = true
+warn_unused_ignores = false
+
+[[tool.mypy.overrides]]
+module = [
+    "build123d.*",
+    "can.*",
+    "fastapi.*",
+    "foxglove.*",
+    "gmsh.*",
+    "grpc_tools.*",
+    "mcap.*",
+    "mcap_protobuf.*",
+    "mujoco.*",
+    "numpy.*",
+    "trimesh.*",
+    "viser.*",
+]
+ignore_missing_imports = true

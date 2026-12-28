@@ -1,68 +1,697 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Canonical KiCad Netlist Export Baseline for pan_tilt_v01 (synced to spec/icd.yaml) -->
 <export version="E">
   <design>
-    <source>ecad/kicad/pan_tilt_controller.kicad_sch</source>
-    <tool>KiCad 9.0.9</tool>
+    <source>/workspace/ecad/kicad/pan_tilt_controller.kicad_sch</source>
+    <date>2026-12-28T23:23:25+0000</date>
+    <tool>Eeschema 9.0.9-9.0.9~ubuntu24.04.1</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title>pan_tilt_v01 Controller Schematic (ESP32-S3 + Dual DRV8316)</title>
+        <company/>
+        <rev>0.2.0</rev>
+        <date/>
+        <source>pan_tilt_controller.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
   </design>
   <components>
-    <comp ref="U1">
-      <value>ESP32-S3-WROOM-1</value>
+    <comp ref="C_BULK1">
+      <value>100uF_50V</value>
+      <footprint>Package_Custom:100uF_50V</footprint>
+      <description>24V Bus Electrolytic Bulk Capacitor</description>
+      <fields>
+        <field name="Rail">VBUS_24V</field>
+        <field name="V_max">50.0</field>
+        <field name="I_max">6.0</field>
+        <field name="P_max">5.0</field>
+        <field name="Load_I_A">2.0</field>
+        <field name="Load_P_W">0.5</field>
+        <field name="Footprint">Package_Custom:100uF_50V</field>
+        <field name="Datasheet"/>
+        <field name="Description">24V Bus Electrolytic Bulk Capacitor</field>
+      </fields>
+      <libsource lib="PF" part="TWOPIN" description=""/>
+      <property name="Rail" value="VBUS_24V"/>
+      <property name="V_max" value="50.0"/>
+      <property name="I_max" value="6.0"/>
+      <property name="P_max" value="5.0"/>
+      <property name="Load_I_A" value="2.0"/>
+      <property name="Load_P_W" value="0.5"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>03bfced4-381f-5f9c-84e4-cef53f3d1d4b</tstamps>
     </comp>
-    <comp ref="U2">
-      <value>DRV8316</value>
-    </comp>
-    <comp ref="U3">
-      <value>DRV8316</value>
-    </comp>
-    <comp ref="U4">
-      <value>LMR33630</value>
-    </comp>
-    <comp ref="U5">
-      <value>TLV75533</value>
-    </comp>
-    <comp ref="U6">
-      <value>INA226</value>
-    </comp>
-    <comp ref="U7">
-      <value>TMP117</value>
-    </comp>
-    <comp ref="U8">
-      <value>SN65HVD230</value>
+    <comp ref="C_DEC1">
+      <value>10uF_50V_X7R</value>
+      <footprint>Package_Custom:10uF_50V_X7R</footprint>
+      <description>24V DRV8316 Ceramic Decoupling Cap</description>
+      <fields>
+        <field name="Rail">VBUS_24V</field>
+        <field name="V_max">50.0</field>
+        <field name="I_max">5.0</field>
+        <field name="P_max">2.0</field>
+        <field name="Load_I_A">1.5</field>
+        <field name="Load_P_W">0.2</field>
+        <field name="Footprint">Package_Custom:10uF_50V_X7R</field>
+        <field name="Datasheet"/>
+        <field name="Description">24V DRV8316 Ceramic Decoupling Cap</field>
+      </fields>
+      <libsource lib="PF" part="TWOPIN" description=""/>
+      <property name="Rail" value="VBUS_24V"/>
+      <property name="V_max" value="50.0"/>
+      <property name="I_max" value="5.0"/>
+      <property name="P_max" value="2.0"/>
+      <property name="Load_I_A" value="1.5"/>
+      <property name="Load_P_W" value="0.2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>1aac5736-9f6e-5ca1-92d1-3c9cb30ee362</tstamps>
     </comp>
     <comp ref="D1">
       <value>SMBJ24A</value>
+      <footprint>Package_Custom:SMBJ24A</footprint>
+      <description>24V Bidirectional Regen/Surge TVS Clamp</description>
+      <fields>
+        <field name="Rail">VBUS_24V</field>
+        <field name="V_max">40.0</field>
+        <field name="I_max">15.0</field>
+        <field name="P_max">600.0</field>
+        <field name="Load_I_A">4.0</field>
+        <field name="Load_P_W">10.0</field>
+        <field name="Footprint">Package_Custom:SMBJ24A</field>
+        <field name="Datasheet"/>
+        <field name="Description">24V Bidirectional Regen/Surge TVS Clamp</field>
+      </fields>
+      <libsource lib="PF" part="TWOPIN" description=""/>
+      <property name="Rail" value="VBUS_24V"/>
+      <property name="V_max" value="40.0"/>
+      <property name="I_max" value="15.0"/>
+      <property name="P_max" value="600.0"/>
+      <property name="Load_I_A" value="4.0"/>
+      <property name="Load_P_W" value="10.0"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>df25a37b-c731-5d29-a25d-d6abc69fc817</tstamps>
+    </comp>
+    <comp ref="J1">
+      <value>Harness_IO_Header</value>
+      <footprint>Package_Custom:Harness_IO_Header</footprint>
+      <description>Off-board USB, E-Stop, Encoder CS &amp; Status LED breakout</description>
+      <fields>
+        <field name="Rail">VLOGIC_3V3</field>
+        <field name="V_max">12.0</field>
+        <field name="I_max">2.0</field>
+        <field name="P_max">5.0</field>
+        <field name="Load_I_A">0.2</field>
+        <field name="Load_P_W">0.5</field>
+        <field name="Footprint">Package_Custom:Harness_IO_Header</field>
+        <field name="Datasheet"/>
+        <field name="Description">Off-board USB, E-Stop, Encoder CS &amp; Status LED breakout</field>
+      </fields>
+      <libsource lib="PF" part="IO_HDR" description=""/>
+      <property name="Rail" value="VLOGIC_3V3"/>
+      <property name="V_max" value="12.0"/>
+      <property name="I_max" value="2.0"/>
+      <property name="P_max" value="5.0"/>
+      <property name="Load_I_A" value="0.2"/>
+      <property name="Load_P_W" value="0.5"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8c55cba1-3789-560d-ba73-b1af6793d42e</tstamps>
+    </comp>
+    <comp ref="R1">
+      <value>10mOhm_2W</value>
+      <footprint>Package_Custom:10mOhm_2W</footprint>
+      <description>INA226 Current Sense Shunt Resistor</description>
+      <fields>
+        <field name="Rail">VBUS_24V</field>
+        <field name="V_max">50.0</field>
+        <field name="I_max">14.0</field>
+        <field name="P_max">2.0</field>
+        <field name="Load_I_A">4.0</field>
+        <field name="Load_P_W">0.16</field>
+        <field name="Footprint">Package_Custom:10mOhm_2W</field>
+        <field name="Datasheet"/>
+        <field name="Description">INA226 Current Sense Shunt Resistor</field>
+      </fields>
+      <libsource lib="PF" part="TWOPIN" description=""/>
+      <property name="Rail" value="VBUS_24V"/>
+      <property name="V_max" value="50.0"/>
+      <property name="I_max" value="14.0"/>
+      <property name="P_max" value="2.0"/>
+      <property name="Load_I_A" value="4.0"/>
+      <property name="Load_P_W" value="0.16"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>e8281023-1c5a-5c5d-9227-9e632252626b</tstamps>
+    </comp>
+    <comp ref="U1">
+      <value>ESP32-S3-WROOM-1</value>
+      <footprint>Package_Custom:ESP32-S3-WROOM-1</footprint>
+      <description>Dual-core MCU + 2.4GHz Wi-Fi</description>
+      <fields>
+        <field name="Rail">VLOGIC_3V3</field>
+        <field name="V_max">5.5</field>
+        <field name="I_max">0.8</field>
+        <field name="P_max">2.5</field>
+        <field name="Load_I_A">0.35</field>
+        <field name="Load_P_W">1.15</field>
+        <field name="Footprint">Package_Custom:ESP32-S3-WROOM-1</field>
+        <field name="Datasheet"/>
+        <field name="Description">Dual-core MCU + 2.4GHz Wi-Fi</field>
+      </fields>
+      <libsource lib="PF" part="ESP32_S3_WROOM_1" description=""/>
+      <property name="Rail" value="VLOGIC_3V3"/>
+      <property name="V_max" value="5.5"/>
+      <property name="I_max" value="0.8"/>
+      <property name="P_max" value="2.5"/>
+      <property name="Load_I_A" value="0.35"/>
+      <property name="Load_P_W" value="1.15"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>5c5552c9-ce4f-57ac-9184-0c5371ad357f</tstamps>
+    </comp>
+    <comp ref="U2">
+      <value>DRV8316</value>
+      <footprint>Package_Custom:DRV8316</footprint>
+      <description>Pan 3-Phase Integrated FOC Driver</description>
+      <fields>
+        <field name="Rail">VBUS_24V</field>
+        <field name="V_max">40.0</field>
+        <field name="I_max">5.0</field>
+        <field name="P_max">8.0</field>
+        <field name="Load_I_A">2.5</field>
+        <field name="Load_P_W">2.2</field>
+        <field name="Footprint">Package_Custom:DRV8316</field>
+        <field name="Datasheet"/>
+        <field name="Description">Pan 3-Phase Integrated FOC Driver</field>
+      </fields>
+      <libsource lib="PF" part="DRV8316" description=""/>
+      <property name="Rail" value="VBUS_24V"/>
+      <property name="V_max" value="40.0"/>
+      <property name="I_max" value="5.0"/>
+      <property name="P_max" value="8.0"/>
+      <property name="Load_I_A" value="2.5"/>
+      <property name="Load_P_W" value="2.2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>7ca9f0ca-7692-5406-8f88-7556400023bd</tstamps>
+    </comp>
+    <comp ref="U3">
+      <value>DRV8316</value>
+      <footprint>Package_Custom:DRV8316</footprint>
+      <description>Tilt 3-Phase Integrated FOC Driver</description>
+      <fields>
+        <field name="Rail">VBUS_24V</field>
+        <field name="V_max">40.0</field>
+        <field name="I_max">5.0</field>
+        <field name="P_max">8.0</field>
+        <field name="Load_I_A">2.5</field>
+        <field name="Load_P_W">2.2</field>
+        <field name="Footprint">Package_Custom:DRV8316</field>
+        <field name="Datasheet"/>
+        <field name="Description">Tilt 3-Phase Integrated FOC Driver</field>
+      </fields>
+      <libsource lib="PF" part="DRV8316" description=""/>
+      <property name="Rail" value="VBUS_24V"/>
+      <property name="V_max" value="40.0"/>
+      <property name="I_max" value="5.0"/>
+      <property name="P_max" value="8.0"/>
+      <property name="Load_I_A" value="2.5"/>
+      <property name="Load_P_W" value="2.2"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>c43f6c52-880d-5b61-b2c6-9e8fca93bf62</tstamps>
+    </comp>
+    <comp ref="U4">
+      <value>LMR33630</value>
+      <footprint>Package_Custom:LMR33630</footprint>
+      <description>24V to 5V Synchronous Buck Regulator</description>
+      <fields>
+        <field name="Rail">VBUS_24V</field>
+        <field name="V_max">42.0</field>
+        <field name="I_max">3.0</field>
+        <field name="P_max">15.0</field>
+        <field name="Load_I_A">1.2</field>
+        <field name="Load_P_W">1.5</field>
+        <field name="Footprint">Package_Custom:LMR33630</field>
+        <field name="Datasheet"/>
+        <field name="Description">24V to 5V Synchronous Buck Regulator</field>
+      </fields>
+      <libsource lib="PF" part="REG_BUCK" description=""/>
+      <property name="Rail" value="VBUS_24V"/>
+      <property name="V_max" value="42.0"/>
+      <property name="I_max" value="3.0"/>
+      <property name="P_max" value="15.0"/>
+      <property name="Load_I_A" value="1.2"/>
+      <property name="Load_P_W" value="1.5"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>53687a35-7833-5432-b59c-e15c77f49b20</tstamps>
+    </comp>
+    <comp ref="U5">
+      <value>TLV75533</value>
+      <footprint>Package_Custom:TLV75533</footprint>
+      <description>5V to 3.3V Low-Noise LDO</description>
+      <fields>
+        <field name="Rail">VAUX_5V</field>
+        <field name="V_max">8.0</field>
+        <field name="I_max">1.0</field>
+        <field name="P_max">2.0</field>
+        <field name="Load_I_A">0.5</field>
+        <field name="Load_P_W">0.85</field>
+        <field name="Footprint">Package_Custom:TLV75533</field>
+        <field name="Datasheet"/>
+        <field name="Description">5V to 3.3V Low-Noise LDO</field>
+      </fields>
+      <libsource lib="PF" part="REG_LDO" description=""/>
+      <property name="Rail" value="VAUX_5V"/>
+      <property name="V_max" value="8.0"/>
+      <property name="I_max" value="1.0"/>
+      <property name="P_max" value="2.0"/>
+      <property name="Load_I_A" value="0.5"/>
+      <property name="Load_P_W" value="0.85"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>1e138815-75dc-5c0f-bd20-a1d988954a42</tstamps>
+    </comp>
+    <comp ref="U6">
+      <value>INA226</value>
+      <footprint>Package_Custom:INA226</footprint>
+      <description>I2C 24V Bus Current/Voltage Monitor</description>
+      <fields>
+        <field name="Rail">VBUS_24V</field>
+        <field name="V_max">40.0</field>
+        <field name="I_max">0.05</field>
+        <field name="P_max">0.5</field>
+        <field name="Load_I_A">0.01</field>
+        <field name="Load_P_W">0.05</field>
+        <field name="Footprint">Package_Custom:INA226</field>
+        <field name="Datasheet"/>
+        <field name="Description">I2C 24V Bus Current/Voltage Monitor</field>
+      </fields>
+      <libsource lib="PF" part="INA226" description=""/>
+      <property name="Rail" value="VBUS_24V"/>
+      <property name="V_max" value="40.0"/>
+      <property name="I_max" value="0.05"/>
+      <property name="P_max" value="0.5"/>
+      <property name="Load_I_A" value="0.01"/>
+      <property name="Load_P_W" value="0.05"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>e90ee38d-b8ac-5bcc-8b2e-66647b8cac3b</tstamps>
+    </comp>
+    <comp ref="U7">
+      <value>TMP117</value>
+      <footprint>Package_Custom:TMP117</footprint>
+      <description>I2C High-Accuracy PCB Temp Sensor</description>
+      <fields>
+        <field name="Rail">VLOGIC_3V3</field>
+        <field name="V_max">6.0</field>
+        <field name="I_max">0.02</field>
+        <field name="P_max">0.1</field>
+        <field name="Load_I_A">0.001</field>
+        <field name="Load_P_W">0.005</field>
+        <field name="Footprint">Package_Custom:TMP117</field>
+        <field name="Datasheet"/>
+        <field name="Description">I2C High-Accuracy PCB Temp Sensor</field>
+      </fields>
+      <libsource lib="PF" part="TMP117" description=""/>
+      <property name="Rail" value="VLOGIC_3V3"/>
+      <property name="V_max" value="6.0"/>
+      <property name="I_max" value="0.02"/>
+      <property name="P_max" value="0.1"/>
+      <property name="Load_I_A" value="0.001"/>
+      <property name="Load_P_W" value="0.005"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d6b52062-3e06-59f0-a755-143bd515d38b</tstamps>
+    </comp>
+    <comp ref="U8">
+      <value>SN65HVD230</value>
+      <footprint>Package_Custom:SN65HVD230</footprint>
+      <description>3.3V CAN 2.0B Transceiver</description>
+      <fields>
+        <field name="Rail">VLOGIC_3V3</field>
+        <field name="V_max">6.0</field>
+        <field name="I_max">0.15</field>
+        <field name="P_max">0.5</field>
+        <field name="Load_I_A">0.05</field>
+        <field name="Load_P_W">0.16</field>
+        <field name="Footprint">Package_Custom:SN65HVD230</field>
+        <field name="Datasheet"/>
+        <field name="Description">3.3V CAN 2.0B Transceiver</field>
+      </fields>
+      <libsource lib="PF" part="SN65HVD230" description=""/>
+      <property name="Rail" value="VLOGIC_3V3"/>
+      <property name="V_max" value="6.0"/>
+      <property name="I_max" value="0.15"/>
+      <property name="P_max" value="0.5"/>
+      <property name="Load_I_A" value="0.05"/>
+      <property name="Load_P_W" value="0.16"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="pan_tilt_controller.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>2cee25a8-5d38-55e3-a1ac-6f3952c32bcf</tstamps>
     </comp>
   </components>
+  <libparts>
+    <libpart lib="PF" part="DRV8316">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">DRV8316</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="SOA" type="passive"/>
+        <pin num="2" name="INHA" type="passive"/>
+        <pin num="3" name="INHB" type="passive"/>
+        <pin num="4" name="INHC" type="passive"/>
+        <pin num="5" name="NSLEEP" type="passive"/>
+        <pin num="6" name="NFAULT" type="passive"/>
+        <pin num="7" name="DRVOFF" type="passive"/>
+        <pin num="8" name="SDI" type="passive"/>
+        <pin num="9" name="SCLK" type="passive"/>
+        <pin num="10" name="SDO" type="passive"/>
+        <pin num="11" name="NSCS" type="passive"/>
+        <pin num="12" name="VM" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="PF" part="ESP32_S3_WROOM_1">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">ESP32_S3_WROOM_1</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="GPIO1" name="PAN_ISENSE_ADC" type="passive"/>
+        <pin num="GPIO2" name="TILT_ISENSE_ADC" type="passive"/>
+        <pin num="GPIO4" name="PAN_PWM_A" type="passive"/>
+        <pin num="GPIO5" name="PAN_PWM_B" type="passive"/>
+        <pin num="GPIO6" name="PAN_PWM_C" type="passive"/>
+        <pin num="GPIO7" name="PAN_DRV_NSLEEP" type="passive"/>
+        <pin num="GPIO8" name="PAN_DRV_NFAULT" type="passive"/>
+        <pin num="GPIO9" name="TILT_PWM_A" type="passive"/>
+        <pin num="GPIO10" name="TILT_PWM_B" type="passive"/>
+        <pin num="GPIO11" name="TILT_PWM_C" type="passive"/>
+        <pin num="GPIO12" name="TILT_DRV_NSLEEP" type="passive"/>
+        <pin num="GPIO13" name="TILT_DRV_NFAULT" type="passive"/>
+        <pin num="GPIO14" name="SAFETY_ENABLE_OUT" type="passive"/>
+        <pin num="GPIO15" name="SYS_I2C_SDA" type="passive"/>
+        <pin num="GPIO16" name="SYS_I2C_SCL" type="passive"/>
+        <pin num="GPIO17" name="CAN_TX" type="passive"/>
+        <pin num="GPIO18" name="CAN_RX" type="passive"/>
+        <pin num="GPIO19" name="USB_D_MINUS" type="passive"/>
+        <pin num="GPIO20" name="USB_D_PLUS" type="passive"/>
+        <pin num="GPIO21" name="ESTOP_SENSE_IN" type="passive"/>
+        <pin num="GPIO35" name="ENC_SPI_MOSI" type="passive"/>
+        <pin num="GPIO36" name="ENC_SPI_SCK" type="passive"/>
+        <pin num="GPIO37" name="ENC_SPI_MISO" type="passive"/>
+        <pin num="GPIO38" name="ENC_PAN_CS_N" type="passive"/>
+        <pin num="GPIO39" name="ENC_TILT_CS_N" type="passive"/>
+        <pin num="GPIO40" name="DRV_PAN_CS_N" type="passive"/>
+        <pin num="GPIO41" name="DRV_TILT_CS_N" type="passive"/>
+        <pin num="GPIO42" name="INA226_ALERT_N" type="passive"/>
+        <pin num="GPIO48" name="STATUS_LED" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="PF" part="INA226">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">INA226</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="VBUS" type="passive"/>
+        <pin num="2" name="SDA" type="passive"/>
+        <pin num="3" name="SCL" type="passive"/>
+        <pin num="4" name="ALERT" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="PF" part="IO_HDR">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">IO_HDR</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="USB_DN" type="passive"/>
+        <pin num="2" name="USB_DP" type="passive"/>
+        <pin num="3" name="ESTOP_N" type="passive"/>
+        <pin num="4" name="ENC_PAN_CS" type="passive"/>
+        <pin num="5" name="ENC_TILT_CS" type="passive"/>
+        <pin num="6" name="STATUS_LED" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="PF" part="REG_BUCK">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">REG_BUCK</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="VIN" type="passive"/>
+        <pin num="2" name="VOUT" type="passive"/>
+        <pin num="3" name="GND" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="PF" part="REG_LDO">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">REG_LDO</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="IN" type="passive"/>
+        <pin num="2" name="OUT" type="passive"/>
+        <pin num="3" name="GND" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="PF" part="SN65HVD230">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">SN65HVD230</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="VCC" type="passive"/>
+        <pin num="2" name="D" type="passive"/>
+        <pin num="3" name="R" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="PF" part="TMP117">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">TMP117</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="VDD" type="passive"/>
+        <pin num="2" name="SDA" type="passive"/>
+        <pin num="3" name="SCL" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="PF" part="TWOPIN">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">TWOPIN</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <pins>
+        <pin num="1" name="A" type="passive"/>
+        <pin num="2" name="K" type="passive"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries/>
   <nets>
-    <net code="1" name="NET_PAN_ISENSE"><node ref="U1" pin="GPIO1"/><node ref="U2" pin="SOA"/></net>
-    <net code="2" name="NET_TILT_ISENSE"><node ref="U1" pin="GPIO2"/><node ref="U3" pin="SOA"/></net>
-    <net code="3" name="NET_PAN_PWM_A"><node ref="U1" pin="GPIO4"/><node ref="U2" pin="INHA"/></net>
-    <net code="4" name="NET_PAN_PWM_B"><node ref="U1" pin="GPIO5"/><node ref="U2" pin="INHB"/></net>
-    <net code="5" name="NET_PAN_PWM_C"><node ref="U1" pin="GPIO6"/><node ref="U2" pin="INHC"/></net>
-    <net code="6" name="NET_PAN_DRV_NSLEEP"><node ref="U1" pin="GPIO7"/><node ref="U2" pin="NSLEEP"/></net>
-    <net code="7" name="NET_PAN_DRV_NFAULT"><node ref="U1" pin="GPIO8"/><node ref="U2" pin="NFAULT"/></net>
-    <net code="8" name="NET_TILT_PWM_A"><node ref="U1" pin="GPIO9"/><node ref="U3" pin="INHA"/></net>
-    <net code="9" name="NET_TILT_PWM_B"><node ref="U1" pin="GPIO10"/><node ref="U3" pin="INHB"/></net>
-    <net code="10" name="NET_TILT_PWM_C"><node ref="U1" pin="GPIO11"/><node ref="U3" pin="INHC"/></net>
-    <net code="11" name="NET_TILT_DRV_NSLEEP"><node ref="U1" pin="GPIO12"/><node ref="U3" pin="NSLEEP"/></net>
-    <net code="12" name="NET_TILT_DRV_NFAULT"><node ref="U1" pin="GPIO13"/><node ref="U3" pin="NFAULT"/></net>
-    <net code="13" name="NET_SAFETY_ENABLE"><node ref="U1" pin="GPIO14"/><node ref="U2" pin="DRVOFF"/><node ref="U3" pin="DRVOFF"/></net>
-    <net code="14" name="NET_I2C_SDA"><node ref="U1" pin="GPIO15"/><node ref="U6" pin="SDA"/><node ref="U7" pin="SDA"/></net>
-    <net code="15" name="NET_I2C_SCL"><node ref="U1" pin="GPIO16"/><node ref="U6" pin="SCL"/><node ref="U7" pin="SCL"/></net>
-    <net code="16" name="NET_CAN_TX"><node ref="U1" pin="GPIO17"/><node ref="U8" pin="D"/></net>
-    <net code="17" name="NET_CAN_RX"><node ref="U1" pin="GPIO18"/><node ref="U8" pin="R"/></net>
-    <net code="18" name="NET_USB_DN"><node ref="U1" pin="GPIO19"/></net>
-    <net code="19" name="NET_USB_DP"><node ref="U1" pin="GPIO20"/></net>
-    <net code="20" name="NET_ESTOP_N"><node ref="U1" pin="GPIO21"/></net>
-    <net code="21" name="NET_SPI_MOSI"><node ref="U1" pin="GPIO35"/><node ref="U2" pin="SDI"/><node ref="U3" pin="SDI"/></net>
-    <net code="22" name="NET_SPI_SCK"><node ref="U1" pin="GPIO36"/><node ref="U2" pin="SCLK"/><node ref="U3" pin="SCLK"/></net>
-    <net code="23" name="NET_SPI_MISO"><node ref="U1" pin="GPIO37"/><node ref="U2" pin="SDO"/><node ref="U3" pin="SDO"/></net>
-    <net code="24" name="NET_ENC_PAN_CS_N"><node ref="U1" pin="GPIO38"/></net>
-    <net code="25" name="NET_ENC_TILT_CS_N"><node ref="U1" pin="GPIO39"/></net>
-    <net code="26" name="NET_DRV_PAN_CS_N"><node ref="U1" pin="GPIO40"/><node ref="U2" pin="NSCS"/></net>
-    <net code="27" name="NET_DRV_TILT_CS_N"><node ref="U1" pin="GPIO41"/><node ref="U3" pin="NSCS"/></net>
-    <net code="28" name="NET_INA226_ALERT_N"><node ref="U1" pin="GPIO42"/><node ref="U6" pin="ALERT"/></net>
-    <net code="29" name="NET_STATUS_LED"><node ref="U1" pin="GPIO48"/></net>
+    <net code="1" name="/GND" class="Default">
+      <node ref="C_BULK1" pin="2" pinfunction="K" pintype="passive"/>
+      <node ref="C_DEC1" pin="2" pinfunction="K" pintype="passive"/>
+      <node ref="D1" pin="2" pinfunction="K" pintype="passive"/>
+      <node ref="R1" pin="2" pinfunction="K" pintype="passive"/>
+      <node ref="U4" pin="3" pinfunction="GND" pintype="passive"/>
+      <node ref="U5" pin="3" pinfunction="GND" pintype="passive"/>
+    </net>
+    <net code="2" name="/NET_CAN_RX" class="Default">
+      <node ref="U1" pin="GPIO18" pinfunction="CAN_RX" pintype="passive"/>
+      <node ref="U8" pin="3" pinfunction="R" pintype="passive"/>
+    </net>
+    <net code="3" name="/NET_CAN_TX" class="Default">
+      <node ref="U1" pin="GPIO17" pinfunction="CAN_TX" pintype="passive"/>
+      <node ref="U8" pin="2" pinfunction="D" pintype="passive"/>
+    </net>
+    <net code="4" name="/NET_DRV_PAN_CS_N" class="Default">
+      <node ref="U1" pin="GPIO40" pinfunction="DRV_PAN_CS_N" pintype="passive"/>
+      <node ref="U2" pin="11" pinfunction="NSCS" pintype="passive"/>
+    </net>
+    <net code="5" name="/NET_DRV_TILT_CS_N" class="Default">
+      <node ref="U1" pin="GPIO41" pinfunction="DRV_TILT_CS_N" pintype="passive"/>
+      <node ref="U3" pin="11" pinfunction="NSCS" pintype="passive"/>
+    </net>
+    <net code="6" name="/NET_ENC_PAN_CS_N" class="Default">
+      <node ref="J1" pin="4" pinfunction="ENC_PAN_CS" pintype="passive"/>
+      <node ref="U1" pin="GPIO38" pinfunction="ENC_PAN_CS_N" pintype="passive"/>
+    </net>
+    <net code="7" name="/NET_ENC_TILT_CS_N" class="Default">
+      <node ref="J1" pin="5" pinfunction="ENC_TILT_CS" pintype="passive"/>
+      <node ref="U1" pin="GPIO39" pinfunction="ENC_TILT_CS_N" pintype="passive"/>
+    </net>
+    <net code="8" name="/NET_ESTOP_N" class="Default">
+      <node ref="J1" pin="3" pinfunction="ESTOP_N" pintype="passive"/>
+      <node ref="U1" pin="GPIO21" pinfunction="ESTOP_SENSE_IN" pintype="passive"/>
+    </net>
+    <net code="9" name="/NET_I2C_SCL" class="Default">
+      <node ref="U1" pin="GPIO16" pinfunction="SYS_I2C_SCL" pintype="passive"/>
+      <node ref="U6" pin="3" pinfunction="SCL" pintype="passive"/>
+      <node ref="U7" pin="3" pinfunction="SCL" pintype="passive"/>
+    </net>
+    <net code="10" name="/NET_I2C_SDA" class="Default">
+      <node ref="U1" pin="GPIO15" pinfunction="SYS_I2C_SDA" pintype="passive"/>
+      <node ref="U6" pin="2" pinfunction="SDA" pintype="passive"/>
+      <node ref="U7" pin="2" pinfunction="SDA" pintype="passive"/>
+    </net>
+    <net code="11" name="/NET_INA226_ALERT_N" class="Default">
+      <node ref="U1" pin="GPIO42" pinfunction="INA226_ALERT_N" pintype="passive"/>
+      <node ref="U6" pin="4" pinfunction="ALERT" pintype="passive"/>
+    </net>
+    <net code="12" name="/NET_PAN_DRV_NFAULT" class="Default">
+      <node ref="U1" pin="GPIO8" pinfunction="PAN_DRV_NFAULT" pintype="passive"/>
+      <node ref="U2" pin="6" pinfunction="NFAULT" pintype="passive"/>
+    </net>
+    <net code="13" name="/NET_PAN_DRV_NSLEEP" class="Default">
+      <node ref="U1" pin="GPIO7" pinfunction="PAN_DRV_NSLEEP" pintype="passive"/>
+      <node ref="U2" pin="5" pinfunction="NSLEEP" pintype="passive"/>
+    </net>
+    <net code="14" name="/NET_PAN_ISENSE" class="Default">
+      <node ref="U1" pin="GPIO1" pinfunction="PAN_ISENSE_ADC" pintype="passive"/>
+      <node ref="U2" pin="1" pinfunction="SOA" pintype="passive"/>
+    </net>
+    <net code="15" name="/NET_PAN_PWM_A" class="Default">
+      <node ref="U1" pin="GPIO4" pinfunction="PAN_PWM_A" pintype="passive"/>
+      <node ref="U2" pin="2" pinfunction="INHA" pintype="passive"/>
+    </net>
+    <net code="16" name="/NET_PAN_PWM_B" class="Default">
+      <node ref="U1" pin="GPIO5" pinfunction="PAN_PWM_B" pintype="passive"/>
+      <node ref="U2" pin="3" pinfunction="INHB" pintype="passive"/>
+    </net>
+    <net code="17" name="/NET_PAN_PWM_C" class="Default">
+      <node ref="U1" pin="GPIO6" pinfunction="PAN_PWM_C" pintype="passive"/>
+      <node ref="U2" pin="4" pinfunction="INHC" pintype="passive"/>
+    </net>
+    <net code="18" name="/NET_SAFETY_ENABLE" class="Default">
+      <node ref="U1" pin="GPIO14" pinfunction="SAFETY_ENABLE_OUT" pintype="passive"/>
+      <node ref="U2" pin="7" pinfunction="DRVOFF" pintype="passive"/>
+      <node ref="U3" pin="7" pinfunction="DRVOFF" pintype="passive"/>
+    </net>
+    <net code="19" name="/NET_SPI_MISO" class="Default">
+      <node ref="U1" pin="GPIO37" pinfunction="ENC_SPI_MISO" pintype="passive"/>
+      <node ref="U2" pin="10" pinfunction="SDO" pintype="passive"/>
+      <node ref="U3" pin="10" pinfunction="SDO" pintype="passive"/>
+    </net>
+    <net code="20" name="/NET_SPI_MOSI" class="Default">
+      <node ref="U1" pin="GPIO35" pinfunction="ENC_SPI_MOSI" pintype="passive"/>
+      <node ref="U2" pin="8" pinfunction="SDI" pintype="passive"/>
+      <node ref="U3" pin="8" pinfunction="SDI" pintype="passive"/>
+    </net>
+    <net code="21" name="/NET_SPI_SCK" class="Default">
+      <node ref="U1" pin="GPIO36" pinfunction="ENC_SPI_SCK" pintype="passive"/>
+      <node ref="U2" pin="9" pinfunction="SCLK" pintype="passive"/>
+      <node ref="U3" pin="9" pinfunction="SCLK" pintype="passive"/>
+    </net>
+    <net code="22" name="/NET_STATUS_LED" class="Default">
+      <node ref="J1" pin="6" pinfunction="STATUS_LED" pintype="passive"/>
+      <node ref="U1" pin="GPIO48" pinfunction="STATUS_LED" pintype="passive"/>
+    </net>
+    <net code="23" name="/NET_TILT_DRV_NFAULT" class="Default">
+      <node ref="U1" pin="GPIO13" pinfunction="TILT_DRV_NFAULT" pintype="passive"/>
+      <node ref="U3" pin="6" pinfunction="NFAULT" pintype="passive"/>
+    </net>
+    <net code="24" name="/NET_TILT_DRV_NSLEEP" class="Default">
+      <node ref="U1" pin="GPIO12" pinfunction="TILT_DRV_NSLEEP" pintype="passive"/>
+      <node ref="U3" pin="5" pinfunction="NSLEEP" pintype="passive"/>
+    </net>
+    <net code="25" name="/NET_TILT_ISENSE" class="Default">
+      <node ref="U1" pin="GPIO2" pinfunction="TILT_ISENSE_ADC" pintype="passive"/>
+      <node ref="U3" pin="1" pinfunction="SOA" pintype="passive"/>
+    </net>
+    <net code="26" name="/NET_TILT_PWM_A" class="Default">
+      <node ref="U1" pin="GPIO9" pinfunction="TILT_PWM_A" pintype="passive"/>
+      <node ref="U3" pin="2" pinfunction="INHA" pintype="passive"/>
+    </net>
+    <net code="27" name="/NET_TILT_PWM_B" class="Default">
+      <node ref="U1" pin="GPIO10" pinfunction="TILT_PWM_B" pintype="passive"/>
+      <node ref="U3" pin="3" pinfunction="INHB" pintype="passive"/>
+    </net>
+    <net code="28" name="/NET_TILT_PWM_C" class="Default">
+      <node ref="U1" pin="GPIO11" pinfunction="TILT_PWM_C" pintype="passive"/>
+      <node ref="U3" pin="4" pinfunction="INHC" pintype="passive"/>
+    </net>
+    <net code="29" name="/NET_USB_DN" class="Default">
+      <node ref="J1" pin="1" pinfunction="USB_DN" pintype="passive"/>
+      <node ref="U1" pin="GPIO19" pinfunction="USB_D_MINUS" pintype="passive"/>
+    </net>
+    <net code="30" name="/NET_USB_DP" class="Default">
+      <node ref="J1" pin="2" pinfunction="USB_DP" pintype="passive"/>
+      <node ref="U1" pin="GPIO20" pinfunction="USB_D_PLUS" pintype="passive"/>
+    </net>
+    <net code="31" name="/VAUX_5V" class="Default">
+      <node ref="U4" pin="2" pinfunction="VOUT" pintype="passive"/>
+      <node ref="U5" pin="1" pinfunction="IN" pintype="passive"/>
+    </net>
+    <net code="32" name="/VBUS_24V" class="Default">
+      <node ref="C_BULK1" pin="1" pinfunction="A" pintype="passive"/>
+      <node ref="C_DEC1" pin="1" pinfunction="A" pintype="passive"/>
+      <node ref="D1" pin="1" pinfunction="A" pintype="passive"/>
+      <node ref="R1" pin="1" pinfunction="A" pintype="passive"/>
+      <node ref="U2" pin="12" pinfunction="VM" pintype="passive"/>
+      <node ref="U3" pin="12" pinfunction="VM" pintype="passive"/>
+      <node ref="U4" pin="1" pinfunction="VIN" pintype="passive"/>
+      <node ref="U6" pin="1" pinfunction="VBUS" pintype="passive"/>
+    </net>
+    <net code="33" name="/VLOGIC_3V3" class="Default">
+      <node ref="U5" pin="2" pinfunction="OUT" pintype="passive"/>
+      <node ref="U7" pin="1" pinfunction="VDD" pintype="passive"/>
+      <node ref="U8" pin="1" pinfunction="VCC" pintype="passive"/>
+    </net>
   </nets>
 </export>

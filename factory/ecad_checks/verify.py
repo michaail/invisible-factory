@@ -57,7 +57,7 @@ def diff_netlist_against_icd(netlist_path: Path, icd: ICDDocument) -> list[ECADC
     mcu_ref = "U1"
     pin_to_net: dict[str, str] = {}
     for net in root.findall("./nets/net"):
-        net_name = net.attrib.get("name", "")
+        net_name = net.attrib.get("name", "").lstrip("/")
         for node in net.findall("node"):
             if node.attrib.get("ref") == mcu_ref:
                 pin_num = node.attrib.get("pin", "")
@@ -252,13 +252,102 @@ def verify_harnesses_and_ampacity(repo_root: Path, icd: ICDDocument) -> list[ECA
 
 
 def run_kicad_cli_checks(repo_root: Path, export_step: bool = True) -> list[ECADCheckIssue]:
-    """Run headless `kicad-cli` PCB DRC and 3D STEP export when kicad-cli & .kicad_pcb exist."""
+    """Run headless `kicad-cli` schematic ERC/exports + PCB DRC/STEP when kicad-cli is present."""
     kicad_cli = shutil.which("kicad-cli")
-    pcb_path = repo_root / "ecad/kicad/pan_tilt_controller.kicad_pcb"
-    if kicad_cli is None or not pcb_path.is_file():
+    if kicad_cli is None:
         return []
 
     issues: list[ECADCheckIssue] = []
+    sch_path = repo_root / "ecad/kicad/pan_tilt_controller.kicad_sch"
+    if sch_path.is_file():
+        with tempfile.TemporaryDirectory() as tmpdir:
+            erc_json = Path(tmpdir) / "erc_report.json"
+            proc_erc = subprocess.run(
+                [
+                    kicad_cli,
+                    "sch",
+                    "erc",
+                    "--format",
+                    "json",
+                    "--severity-error",
+                    "--exit-code-violations",
+                    "-o",
+                    str(erc_json),
+                    str(sch_path),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if proc_erc.returncode != 0:
+                issues.append(
+                    ECADCheckIssue(
+                        "kicad_erc_error",
+                        f"kicad-cli schematic ERC failed (rc={proc_erc.returncode}): "
+                        f"{proc_erc.stderr.strip()}",
+                    )
+                )
+
+        # Export live netlist.xml & bom.csv directly from pan_tilt_controller.kicad_sch
+        netlist_out = repo_root / "artifacts/ecad/netlist.xml"
+        proc_net = subprocess.run(
+            [
+                kicad_cli,
+                "sch",
+                "export",
+                "netlist",
+                "--format",
+                "kicadxml",
+                "-o",
+                str(netlist_out),
+                str(sch_path),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc_net.returncode != 0 or not netlist_out.is_file():
+            issues.append(
+                ECADCheckIssue(
+                    "kicad_netlist_export_failed",
+                    f"kicad-cli netlist export failed: {proc_net.stderr.strip()}",
+                )
+            )
+
+        bom_out = repo_root / "artifacts/ecad/bom.csv"
+        bom_fields = "Reference,Value,Description,Rail,V_max,I_max,P_max,Load_I_A,Load_P_W"
+        proc_bom = subprocess.run(
+            [
+                kicad_cli,
+                "sch",
+                "export",
+                "bom",
+                "--fields",
+                bom_fields,
+                "--labels",
+                bom_fields,
+                "--group-by",
+                "Value,Rail,V_max,I_max,P_max,Load_I_A,Load_P_W",
+                "-o",
+                str(bom_out),
+                str(sch_path),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc_bom.returncode != 0 or not bom_out.is_file():
+            issues.append(
+                ECADCheckIssue(
+                    "kicad_bom_export_failed",
+                    f"kicad-cli BOM export failed: {proc_bom.stderr.strip()}",
+                )
+            )
+
+    pcb_path = repo_root / "ecad/kicad/pan_tilt_controller.kicad_pcb"
+    if not pcb_path.is_file():
+        return issues
+
     with tempfile.TemporaryDirectory() as tmpdir:
         drc_json = Path(tmpdir) / "drc_report.json"
         proc = subprocess.run(
@@ -330,11 +419,11 @@ def verify_stage4_ecad(
         sizing = json.loads(sizing_path.read_text(encoding="utf-8"))
 
     issues: list[ECADCheckIssue] = []
+    if run_kicad_cli:
+        issues.extend(run_kicad_cli_checks(repo_root, export_step=True))
     issues.extend(diff_netlist_against_icd(repo_root / "artifacts/ecad/netlist.xml", icd))
     issues.extend(verify_bom_derating(repo_root / "artifacts/ecad/bom.csv", icd, sizing=sizing))
     issues.extend(verify_harnesses_and_ampacity(repo_root, icd))
-    if run_kicad_cli:
-        issues.extend(run_kicad_cli_checks(repo_root, export_step=True))
 
     summary = {
         "product_id": icd.product_metadata.id,

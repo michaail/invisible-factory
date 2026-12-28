@@ -268,8 +268,16 @@ def _parse_calculix_dat_max_vm(dat_path: Path) -> tuple[float, float]:
     return max_vm, max_disp
 
 
-def run_tilt_bracket_linear_fea(repo_root: Path) -> dict[str, Any]:
-    """Mesh tilt_bracket.step via Gmsh and run CalculiX linear static FEA under 1.53 Nm stall."""
+def _solve_step_linear_fea(
+    step_path: Path,
+    fea_dir: Path,
+    job_name: str,
+    total_load_n: float,
+    bc_selector: Any,
+    mesh_min: float = 3.5,
+    mesh_max: float = 6.5,
+) -> dict[str, Any]:
+    """Mesh a STEP solid with Gmsh C3D4 tetrahedra and solve linear static FEA in CalculiX."""
     import gmsh  # type: ignore[import-not-found]
     import numpy as np
 
@@ -277,28 +285,17 @@ def run_tilt_bracket_linear_fea(repo_root: Path) -> dict[str, Any]:
     if ccx_bin is None:
         raise RuntimeError("CalculiX (`ccx`) not found on PATH")
 
-    icd, _req, _issues = load_and_validate_icd(repo_root / "spec/icd.yaml", repo_root=repo_root)
-    tilt_j = next(j for j in icd.kinematic_chain.joints if j.id == "tilt")
-    stall_torque_nm = tilt_j.joint_peak_torque_nm  # 1.53 Nm
-    com_offset_mm = icd.mechanical_interfaces.link_parameters.tilt_axis_to_payload_com_mm
-    lever_arm_m = float(com_offset_mm) * 1e-3
-    # Worst-case stall load applied across top saddle deck (N)
-    total_load_n = stall_torque_nm / max(lever_arm_m, 1e-3)  # 34.0 N
-
-    step_path = repo_root / "artifacts/mcad/tilt_bracket.step"
-    fea_dir = repo_root / "artifacts/fea"
     fea_dir.mkdir(parents=True, exist_ok=True)
-    job_name = "tilt_bracket_stall"
     inp_path = fea_dir / f"{job_name}.inp"
 
     gmsh.initialize()
     gmsh.option.setNumber("General.Terminal", 0)
     try:
-        gmsh.model.add("tilt_bracket")
+        gmsh.model.add(job_name)
         gmsh.model.occ.importShapes(str(step_path))
         gmsh.model.occ.synchronize()
-        gmsh.option.setNumber("Mesh.CharacteristicLengthMin", 3.5)
-        gmsh.option.setNumber("Mesh.CharacteristicLengthMax", 6.5)
+        gmsh.option.setNumber("Mesh.CharacteristicLengthMin", mesh_min)
+        gmsh.option.setNumber("Mesh.CharacteristicLengthMax", mesh_max)
         gmsh.model.mesh.generate(3)
 
         node_tags, node_coords, _ = gmsh.model.mesh.getNodes()
@@ -308,7 +305,7 @@ def run_tilt_bracket_linear_fea(repo_root: Path) -> dict[str, Any]:
         elem_types, _elem_tags, elem_node_tags = gmsh.model.mesh.getElements(dim=3)
         tets: list[tuple[int, int, int, int]] = []
         for etype, enodes in zip(elem_types, elem_node_tags, strict=True):
-            if etype == 4:  # 4-node linear tetrahedron (C3D4)
+            if etype == 4:
                 arr = np.asarray(enodes, dtype=int).reshape(-1, 4)
                 for row in arr:
                     tets.append(
@@ -323,30 +320,20 @@ def run_tilt_bracket_linear_fea(repo_root: Path) -> dict[str, Any]:
         gmsh.finalize()
 
     if not tets:
-        raise RuntimeError("Gmsh generated 0 3D tetrahedral elements for tilt_bracket.step")
+        raise RuntimeError(f"Gmsh generated 0 3D tetrahedral elements for {step_path.name}")
 
-    # Boundary conditions on tilt_bracket (mm):
-    # - Fixed nodes: coaxial tilt pivot cheeks near Z=115 mm (|Y| >= 44.5 mm and Z <= 118 mm)
-    # - Loaded nodes: top payload mounting deck (within 0.2 mm of max Z) carrying shear + bending
-    max_z_mm = float(np.max(coords[:, 2]))
-    fixed_nodes: list[int] = []
-    load_nodes: list[int] = []
-    for idx, (_x, y, z) in enumerate(coords, start=1):
-        if abs(y) >= 44.5 and z <= 118.0:
-            fixed_nodes.append(idx)
-        elif z >= max_z_mm - 0.2:
-            load_nodes.append(idx)
-
+    fixed_nodes, load_nodes = bc_selector(coords)
     if not fixed_nodes or not load_nodes:
         raise RuntimeError(
-            f"FEA BC selection failed: fixed={len(fixed_nodes)}, loaded={len(load_nodes)}"
+            f"FEA BC selection failed for {job_name}: fixed={len(fixed_nodes)}, "
+            f"loaded={len(load_nodes)}"
         )
 
     fx_per_node = (total_load_n * 0.707) / len(load_nodes)
     fz_per_node = -(total_load_n * 0.707) / len(load_nodes)
 
     lines: list[str] = [
-        "** Auto-generated CalculiX linear static FEA deck for tilt_bracket (mm, N, MPa)",
+        f"** Auto-generated CalculiX linear static FEA deck for {job_name} (mm, N, MPa)",
         "*NODE, NSET=NALL",
     ]
     for idx, (x, y, z) in enumerate(coords, start=1):
@@ -402,35 +389,97 @@ def run_tilt_bracket_linear_fea(repo_root: Path) -> dict[str, Any]:
     dat_path = fea_dir / f"{job_name}.dat"
     if proc.returncode != 0 or not dat_path.is_file():
         raise RuntimeError(
-            f"CalculiX solve failed (rc={proc.returncode}):\n{proc.stdout}\n{proc.stderr}"
+            f"CalculiX solve failed for {job_name} (rc={proc.returncode}):\n"
+            f"{proc.stdout}\n{proc.stderr}"
         )
 
     max_vm_mpa, max_disp_mm = _parse_calculix_dat_max_vm(dat_path)
     if max_vm_mpa <= 0.0:
-        raise RuntimeError("CalculiX .dat contained zero stress output")
+        raise RuntimeError(f"CalculiX .dat contained zero stress output for {job_name}")
 
-    safety_factor = AL6061_YIELD_MPA / max_vm_mpa
-    target_sf = icd.verification_targets.min_fea_safety_factor
-
-    summary: dict[str, Any] = {
-        "schema_version": "cpf.fea_summary/v0.1",
-        "product_id": icd.product_metadata.id,
-        "source_icd_sha256": compute_sha256(repo_root / "spec/icd.yaml"),
-        "part": "tilt_bracket",
+    sf = AL6061_YIELD_MPA / max_vm_mpa
+    return {
+        "job_name": job_name,
         "material": "Al_6061_T6",
-        "yield_strength_mpa": AL6061_YIELD_MPA,
-        "solver": "CalculiX_ccx_C3D4",
-        "load_case": "worst_case_stall_torque_1.53Nm_combined_shear_bending",
         "applied_force_n": round(total_load_n, 3),
         "mesh_nodes": len(coords),
         "mesh_tetrahedra": len(tets),
         "max_von_mises_mpa": round(max_vm_mpa, 4),
         "max_displacement_mm": round(max_disp_mm, 5),
-        "safety_factor": round(safety_factor, 2),
-        "target_min_safety_factor": target_sf,
-        "passed": safety_factor >= target_sf,
+        "safety_factor": round(sf, 2),
         "inp_file": f"artifacts/fea/{job_name}.inp",
         "frd_file": f"artifacts/fea/{job_name}.frd",
+    }
+
+
+def run_tilt_bracket_linear_fea(repo_root: Path) -> dict[str, Any]:
+    """Run CalculiX linear static FEA on both load-bearing brackets (tilt_bracket & pan_yoke)."""
+    import numpy as np
+
+    icd, _req, _issues = load_and_validate_icd(repo_root / "spec/icd.yaml", repo_root=repo_root)
+    tilt_j = next(j for j in icd.kinematic_chain.joints if j.id == "tilt")
+    stall_torque_nm = tilt_j.joint_peak_torque_nm  # 1.53 Nm
+    com_offset_mm = icd.mechanical_interfaces.link_parameters.tilt_axis_to_payload_com_mm
+    lever_arm_m = float(com_offset_mm) * 1e-3
+    total_load_n = stall_torque_nm / max(lever_arm_m, 1e-3)  # 34.0 N
+
+    fea_dir = repo_root / "artifacts/fea"
+
+    def _tilt_bcs(coords: Any) -> tuple[list[int], list[int]]:
+        max_z = float(np.max(coords[:, 2]))
+        fixed = [i for i, (_x, y, z) in enumerate(coords, 1) if abs(y) >= 44.5 and z <= 118.0]
+        loaded = [i for i, (_x, _y, z) in enumerate(coords, 1) if z >= max_z - 0.2]
+        return fixed, loaded
+
+    def _yoke_bcs(coords: Any) -> tuple[list[int], list[int]]:
+        min_z = float(np.min(coords[:, 2]))
+        fixed = [i for i, (_x, _y, z) in enumerate(coords, 1) if z <= min_z + 1.0]
+        loaded = [i for i, (_x, y, z) in enumerate(coords, 1) if abs(y) >= 50.0 and z >= 110.0]
+        return fixed, loaded
+
+    tilt_res = _solve_step_linear_fea(
+        step_path=repo_root / "artifacts/mcad/tilt_bracket.step",
+        fea_dir=fea_dir,
+        job_name="tilt_bracket_stall",
+        total_load_n=total_load_n,
+        bc_selector=_tilt_bcs,
+    )
+    yoke_res = _solve_step_linear_fea(
+        step_path=repo_root / "artifacts/mcad/pan_yoke.step",
+        fea_dir=fea_dir,
+        job_name="pan_yoke_stall",
+        total_load_n=total_load_n,
+        bc_selector=_yoke_bcs,
+        mesh_min=4.5,
+        mesh_max=8.5,
+    )
+
+    min_sf = min(float(tilt_res["safety_factor"]), float(yoke_res["safety_factor"]))
+    target_sf = icd.verification_targets.min_fea_safety_factor
+
+    summary: dict[str, Any] = {
+        "schema_version": "cpf.fea_summary/v0.2",
+        "product_id": icd.product_metadata.id,
+        "source_icd_sha256": compute_sha256(repo_root / "spec/icd.yaml"),
+        "part": "tilt_bracket+pan_yoke",
+        "material": "Al_6061_T6",
+        "yield_strength_mpa": AL6061_YIELD_MPA,
+        "solver": "CalculiX_ccx_C3D4",
+        "load_case": "worst_case_stall_torque_1.53Nm_combined_shear_bending",
+        "applied_force_n": round(total_load_n, 3),
+        "max_von_mises_mpa": max(
+            float(tilt_res["max_von_mises_mpa"]), float(yoke_res["max_von_mises_mpa"])
+        ),
+        "max_displacement_mm": max(
+            float(tilt_res["max_displacement_mm"]), float(yoke_res["max_displacement_mm"])
+        ),
+        "safety_factor": round(min_sf, 2),
+        "target_min_safety_factor": target_sf,
+        "passed": min_sf >= target_sf,
+        "parts": {
+            "tilt_bracket": tilt_res,
+            "pan_yoke": yoke_res,
+        },
     }
 
     summary_path = fea_dir / "fea_summary.json"

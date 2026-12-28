@@ -40,15 +40,26 @@ def test_r03_swapped_pin_fails_semantic_netlist_check(tmp_path: Path) -> None:
 
 def test_r03_underrated_24v_component_fails_derating_check(tmp_path: Path) -> None:
     """R-03 Verification: a 25 V capacitor on the 24 V rail MUST fail >= 30% voltage derating."""
+    import csv
+
     icd, _req, _ = load_and_validate_icd(REPO_ROOT / "spec/icd.yaml", repo_root=REPO_ROOT)
-    bom_text = (REPO_ROOT / "artifacts/ecad/bom.csv").read_text(encoding="utf-8")
-    # Under-rate C_BULK1 from 50.0 V to 25.0 V (derated limit 17.5 V < 28.0 V clamp)
-    bad_bom_text = bom_text.replace(
-        "C_BULK1,100uF_50V,24V Bus Electrolytic Bulk Capacitor,VBUS_24V,50.0,",
-        "C_BULK1,100uF_25V,24V Bus Electrolytic Bulk Capacitor,VBUS_24V,25.0,",
-    )
+    with (REPO_ROOT / "artifacts/ecad/bom.csv").open("r", encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        fieldnames = list(reader.fieldnames or [])
+        rows = list(reader)
+
+    mutated = False
+    for row in rows:
+        if "C_BULK1" in row["Reference"]:
+            row["V_max"] = "25.0"
+            mutated = True
+    assert mutated, "Expected C_BULK1 row in artifacts/ecad/bom.csv"
+
     bad_bom = tmp_path / "bom.csv"
-    bad_bom.write_text(bad_bom_text, encoding="utf-8")
+    with bad_bom.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
 
     issues = verify_bom_derating(bad_bom, icd)
     assert any(

@@ -1,13 +1,13 @@
-Reference,Value,Description,Rail,V_max,I_max,P_max,Load_I_A,Load_P_W
-U1,ESP32-S3-WROOM-1,Dual-core MCU + 2.4GHz Wi-Fi,VLOGIC_3V3,5.5,0.8,2.5,0.35,1.15
-U2,DRV8316,Pan 3-Phase Integrated FOC Driver,VBUS_24V,40.0,5.0,8.0,2.5,2.2
-U3,DRV8316,Tilt 3-Phase Integrated FOC Driver,VBUS_24V,40.0,5.0,8.0,2.5,2.2
-U4,LMR33630,24V to 5V Synchronous Buck Regulator,VBUS_24V,42.0,3.0,15.0,1.2,1.5
-U5,TLV75533,5V to 3.3V Low-Noise LDO,VAUX_5V,8.0,1.0,2.0,0.5,0.85
-U6,INA226,I2C 24V Bus Current/Voltage Monitor,VBUS_24V,40.0,0.05,0.5,0.01,0.05
-U7,TMP117,I2C High-Accuracy PCB Temp Sensor,VLOGIC_3V3,6.0,0.02,0.1,0.001,0.005
-U8,SN65HVD230,3.3V CAN 2.0B Transceiver,VLOGIC_3V3,6.0,0.15,0.5,0.05,0.16
-D1,SMBJ24A,24V Bidirectional Regen/Surge TVS Clamp,VBUS_24V,40.0,15.0,600.0,4.0,10.0
-C_BULK1,100uF_50V,24V Bus Electrolytic Bulk Capacitor,VBUS_24V,50.0,6.0,5.0,2.0,0.5
-C_DEC1,10uF_50V_X7R,24V DRV8316 Ceramic Decoupling Cap,VBUS_24V,50.0,5.0,2.0,1.5,0.2
-R_SHUNT,10mOhm_2W,INA226 Current Sense Shunt Resistor,VBUS_24V,50.0,14.0,2.0,4.0,0.16
+"Reference","Value","Description","Rail","V_max","I_max","P_max","Load_I_A","Load_P_W"
+"C_BULK1","100uF_50V","24V Bus Electrolytic Bulk Capacitor","VBUS_24V","50.0","6.0","5.0","2.0","0.5"
+"C_DEC1","10uF_50V_X7R","24V DRV8316 Ceramic Decoupling Cap","VBUS_24V","50.0","5.0","2.0","1.5","0.2"
+"D1","SMBJ24A","24V Bidirectional Regen/Surge TVS Clamp","VBUS_24V","40.0","15.0","600.0","4.0","10.0"
+"J1","Harness_IO_Header","Off-board USB, E-Stop, Encoder CS & Status LED breakout","VLOGIC_3V3","12.0","2.0","5.0","0.2","0.5"
+"R1","10mOhm_2W","INA226 Current Sense Shunt Resistor","VBUS_24V","50.0","14.0","2.0","4.0","0.16"
+"U1","ESP32-S3-WROOM-1","Dual-core MCU + 2.4GHz Wi-Fi","VLOGIC_3V3","5.5","0.8","2.5","0.35","1.15"
+"U2,U3","DRV8316","Pan 3-Phase Integrated FOC Driver,Tilt 3-Phase Integrated FOC Driver","VBUS_24V","40.0","5.0","8.0","2.5","2.2"
+"U4","LMR33630","24V to 5V Synchronous Buck Regulator","VBUS_24V","42.0","3.0","15.0","1.2","1.5"
+"U5","TLV75533","5V to 3.3V Low-Noise LDO","VAUX_5V","8.0","1.0","2.0","0.5","0.85"
+"U6","INA226","I2C 24V Bus Current/Voltage Monitor","VBUS_24V","40.0","0.05","0.5","0.01","0.05"
+"U7","TMP117","I2C High-Accuracy PCB Temp Sensor","VLOGIC_3V3","6.0","0.02","0.1","0.001","0.005"
+"U8","SN65HVD230","3.3V CAN 2.0B Transceiver","VLOGIC_3V3","6.0","0.15","0.5","0.05","0.16"

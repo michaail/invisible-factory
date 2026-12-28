@@ -1,0 +1,23 @@
+{
+  "all_passed": true,
+  "checks": {
+    "hil_estop_gate": {
+      "fault": "FAULT_HARDWARE_ESTOP",
+      "passed": true
+    },
+    "hil_nominal_can_loopback": {
+      "pan_torque_nm": 0.733,
+      "passed": true,
+      "tilt_torque_nm": 0.4039
+    },
+    "hil_psu_brownout_trip": {
+      "fault": "FAULT_BUS_BROWNOUT",
+      "passed": true
+    }
+  },
+  "human_approved_hil": false,
+  "mode": "dry_run_mock_can",
+  "product_id": "pan_tilt_v01",
+  "schema_version": "cpf.hil_report/v0.2",
+  "source_icd_sha256": "47884ae46a9bd08d5f5669e1cb4120c389fa260df6942269092d94b7a9e30644"
+}

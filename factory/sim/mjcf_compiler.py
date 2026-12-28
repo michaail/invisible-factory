@@ -62,7 +62,10 @@ def _aggregate_link_inertia(
     if total_mass <= 0.0:
         return 1e-3, np.zeros(3), np.eye(3) * 1e-6
 
-    com_total = sum(m * c for m, c, _ in items) / total_mass
+    com_total = np.zeros(3, dtype=float)
+    for m, c, _ in items:
+        com_total += m * c
+    com_total /= total_mass
     i_total = np.zeros((3, 3), dtype=float)
     for m, c, i_com in items:
         r = c - com_total
@@ -70,7 +73,7 @@ def _aggregate_link_inertia(
         i_shift = m * (r_sq * np.eye(3) - np.outer(r, r))
         i_total += i_com + i_shift
 
-    return total_mass, com_total, i_total
+    return float(total_mass), com_total, i_total
 
 
 def _fmt_vec(vals: Any) -> str:

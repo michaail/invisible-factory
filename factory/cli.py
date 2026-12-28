@@ -9,12 +9,16 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from evals.hil.hil_runner import HilBenchConfig, run_hil_bench_suite
 from evals.sil.sil_runner import run_sil_eval_suite, verify_stage6_report
 from factory import __version__
+from factory.ecad_checks.release import export_manufacturing_release
+from factory.ecad_checks.sch_builder import build_kicad_schematic
 from factory.ecad_checks.verify import verify_stage4_ecad
 from factory.icd.compiler import compile_stage1
 from factory.icd.validator import compute_sha256, load_and_validate_icd
 from factory.mcad_checks.verify import verify_stage2_mcad
+from factory.sim.calibrate import run_calibration_from_file
 from factory.sim.dynamics_and_fea import (
     run_tilt_bracket_linear_fea,
     run_workspace_and_inverse_dynamics,
@@ -32,9 +36,13 @@ sim_app = typer.Typer(
     help="Stage 3 MuJoCo kinematics/dynamics & CalculiX FEA.",
     no_args_is_help=True,
 )
+ecad_app = typer.Typer(help="Stage 4 KiCad schematic & release commands.", no_args_is_help=True)
+twin_app = typer.Typer(help="Interactive Viser 3D digital twin & MCAP tools.", no_args_is_help=True)
 eval_app = typer.Typer(help="Stage 6 SiL and HIL evaluation runners.", no_args_is_help=True)
 app.add_typer(mcad_app, name="mcad")
 app.add_typer(sim_app, name="sim")
+app.add_typer(ecad_app, name="ecad")
+app.add_typer(twin_app, name="twin")
 app.add_typer(eval_app, name="eval")
 console = Console()
 
@@ -191,6 +199,78 @@ def sim_run(
         )
 
 
+@sim_app.command("calibrate")
+def sim_calibrate(
+    log_file: Annotated[Path, typer.Argument(help="JSON bench sweep telemetry log path.")],
+    repo_root: Annotated[Path | None, typer.Option("--root", help="Repository root path")] = None,
+) -> None:
+    """Fit physical joint damping & Coulomb friction from bench logs (`R-09`)."""
+    root = _resolve_root(repo_root)
+    report = run_calibration_from_file(root, log_file)
+    console.print("[green]Calibration complete:[/green] artifacts/sim/calibration_report.json")
+    for jid, vals in report["calibrated_joints"].items():
+        console.print(
+            f"  - {jid}: damping={vals['estimated_damping_nm_s_rad']:.5f} Nm*s/rad, "
+            f"friction={vals['estimated_friction_nm']:.5f} Nm (RMSE={vals['rmse_nm']:.5f} Nm)"
+        )
+
+
+@ecad_app.command("build-sch")
+def ecad_build_sch(
+    repo_root: Annotated[Path | None, typer.Option("--root", help="Repository root path")] = None,
+) -> None:
+    """Generate KiCad 9.x schematic (`ecad/kicad/pan_tilt_controller.kicad_sch`) from ICD."""
+    root = _resolve_root(repo_root)
+    out_path = build_kicad_schematic(root)
+    console.print(f"[green]KiCad schematic generated:[/green] {out_path.relative_to(root)}")
+
+
+@ecad_app.command("release")
+def ecad_release(
+    human_approved: Annotated[
+        bool,
+        typer.Option("--human-approved", help="Explicit human approval attestation (HITL gate)."),
+    ] = False,
+    approver: Annotated[
+        str,
+        typer.Option("--approver", help="Human approver name for manufacturing release."),
+    ] = "",
+    repo_root: Annotated[Path | None, typer.Option("--root", help="Repository root path")] = None,
+) -> None:
+    """Export HITL-gated manufacturing release package (Gerbers, drill, BOM, STEP)."""
+    root = _resolve_root(repo_root)
+    manifest = export_manufacturing_release(
+        repo_root=root,
+        human_approved=human_approved,
+        approver=approver,
+    )
+    console.print(
+        f"[green]Manufacturing release exported[/green] (approved by {manifest['approved_by']}): "
+        f"{len(manifest['files'])} file(s)."
+    )
+
+
+@twin_app.command("run")
+def twin_run(
+    host: Annotated[str, typer.Option("--host", help="Bind host for Viser UI.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option("--port", help="Bind port for Viser UI.")] = 8080,
+    record_mcap: Annotated[
+        Path | None,
+        typer.Option("--record-mcap", help="Optional .mcap file path for Lichtblick replay."),
+    ] = None,
+    repo_root: Annotated[Path | None, typer.Option("--root", help="Repository root path")] = None,
+) -> None:
+    """Launch the interactive Viser 3D digital twin (`P2-D01` Option A)."""
+    from cloud.twin.viser_twin import run_viser_digital_twin
+
+    root = _resolve_root(repo_root)
+    console.print(
+        f"[green]Launching Viser 3D Digital Twin[/green] at http://{host}:{port} "
+        "(Ctrl+C to stop)..."
+    )
+    run_viser_digital_twin(root, host=host, port=port, record_mcap=record_mcap)
+
+
 @eval_app.command("sil")
 def eval_sil(
     repo_root: Annotated[Path | None, typer.Option("--root", help="Repository root path")] = None,
@@ -207,6 +287,33 @@ def eval_sil(
         f"[green]Stage 6 SiL PASS:[/green] {report['scenarios_passed']}/"
         f"{report['scenarios_total']} nominal & fault scenarios passed."
     )
+
+
+@eval_app.command("hil")
+def eval_hil(
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Run mock-CAN loopback mode without physical bench."),
+    ] = False,
+    human_approved_hil: Annotated[
+        bool,
+        typer.Option("--human-approved-hil", help="Explicit human sign-off for live HIL motion."),
+    ] = False,
+    can_channel: Annotated[str, typer.Option("--can-channel")] = "can0",
+    repo_root: Annotated[Path | None, typer.Option("--root", help="Repository root path")] = None,
+) -> None:
+    """Run Stage 6 local HIL bench suite (`D-06` Option A, HITL-gated)."""
+    root = _resolve_root(repo_root)
+    cfg = HilBenchConfig(
+        can_channel=can_channel,
+        dry_run=dry_run,
+        human_approved_hil=human_approved_hil,
+    )
+    report = run_hil_bench_suite(root, cfg)
+    if not report["all_passed"]:
+        console.print(f"[red]HIL failed:[/red] {report['checks']}")
+        raise typer.Exit(code=1)
+    console.print(f"[green]HIL PASS ({report['mode']}):[/green] {len(report['checks'])} checks OK.")
 
 
 @app.command()

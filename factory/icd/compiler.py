@@ -171,13 +171,17 @@ def compile_stage1(
     _write_or_check(schema_path, schema_content, check_diff, drifted)
     written.append(schema_path)
 
-    # 2. Render embedded C headers (`firmware/generated/icd_pins.h`, `icd_limits.h`)
+    # 2. Render embedded C headers & zero-heap proto3 wire codec (`firmware/generated/`)
     ctx = {"icd": icd, "icd_sha256": icd_sha256}
     pins_h_path = repo_root / "firmware/generated/icd_pins.h"
     limits_h_path = repo_root / "firmware/generated/icd_limits.h"
+    wire_h_path = repo_root / "firmware/generated/telemetry_wire.h"
+    wire_c_path = repo_root / "firmware/generated/telemetry_wire.c"
     _write_or_check(pins_h_path, _render_template("icd_pins.h.j2", ctx), check_diff, drifted)
     _write_or_check(limits_h_path, _render_template("icd_limits.h.j2", ctx), check_diff, drifted)
-    written.extend([pins_h_path, limits_h_path])
+    _write_or_check(wire_h_path, _render_template("telemetry_wire.h.j2", ctx), check_diff, drifted)
+    _write_or_check(wire_c_path, _render_template("telemetry_wire.c.j2", ctx), check_diff, drifted)
+    written.extend([pins_h_path, limits_h_path, wire_h_path, wire_c_path])
 
     # 3. Generate canonical CAD parameter table (`artifacts/params/icd_params.json`)
     params_path = repo_root / "artifacts/params/icd_params.json"
