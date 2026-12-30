@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1390" height="440" viewBox="0 0 1390 440">
+  <defs>
+    <linearGradient id="ecadBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#111c33"/>
+    </linearGradient>
+    <marker id="arrPwr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444"/>
+    </marker>
+    <marker id="arrSig" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+  <rect width="1390" height="440" rx="14" fill="url(#ecadBg)" stroke="#334155" stroke-width="1.5"/>
+  <text x="24" y="32" fill="#f8fafc" font-family="-apple-system,Segoe UI,Roboto,Helvetica,sans-serif" font-size="18" font-weight="700">pan_tilt_v01 — Stage 4 Semantic ECAD Architecture, Derating Tree &amp; 29-Pin ESP32-S3 Allocation</text>
+  <text x="24" y="52" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5">kicad-cli 9.x Headless ERC (0 errors)  |  100% Netlist-to-ICD Pin Match (29/29)  |  &gt;=30% V &amp; &gt;=25% I/P Derating (R-03)  |  Offline Bench Breadboard Viewer</text>
+  <g transform="translate(24,72)">
+    <rect width="380" height="344" rx="10" fill="#162033" stroke="#334155" stroke-width="1.4"/>
+    <rect width="380" height="32" rx="10" fill="#1e293b"/>
+    <text x="14" y="21" fill="#f87171" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="700">1. DERATED POWER TREE (96 W BUDGET)</text>
+    <rect x="16" y="48" width="348" height="68" rx="8" fill="#2a1215" stroke="#ef4444" stroke-width="1.3"/>
+    <text x="28" y="68" fill="#fca5a5" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700">VBUS_24V (21.6..26.4 V · max 4.0 A · 18 AWG)</text>
+    <text x="28" y="86" fill="#e2e8f0" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• SMBJ24A TVS Clamp (&lt;= 28.0 V surge ceiling)</text>
+    <text x="28" y="103" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• INA226 (I2C 0x40) High-Side V/I/Power + UVLO</text>
+    <line x1="190" y1="116" x2="190" y2="136" stroke="#ef4444" stroke-width="1.6" marker-end="url(#arrPwr)"/>
+    <rect x="16" y="140" width="348" height="58" rx="8" fill="#1f1a14" stroke="#f59e0b" stroke-width="1.3"/>
+    <text x="28" y="160" fill="#fcd34d" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700">VAUX_5V — TI LMR33630 Sync Buck (1.5 A)</text>
+    <text x="28" y="180" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• 36V input rated (30% margin @ 25.2V) · OCP/OVP</text>
+    <line x1="190" y1="198" x2="190" y2="218" stroke="#ef4444" stroke-width="1.6" marker-end="url(#arrPwr)"/>
+    <rect x="16" y="222" width="348" height="58" rx="8" fill="#0f241d" stroke="#22c55e" stroke-width="1.3"/>
+    <text x="28" y="242" fill="#86efac" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700">VLOGIC_3V3 — TI TLV75533 LDO (1.0 A)</text>
+    <text x="28" y="262" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• Powers ESP32-S3, 2x AS5048A, SN65HVD230, TMP117</text>
+    <rect x="16" y="292" width="348" height="38" rx="7" fill="#052e16" stroke="#22c55e" stroke-width="1.1"/>
+    <text x="26" y="315" fill="#4ade80" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="700">R-03 Gate: V &lt;= 0.70*Vmax | I,P &lt;= 0.75*Max</text>
+  </g>
+  <g transform="translate(422,72)">
+    <rect width="532" height="344" rx="10" fill="#162033" stroke="#38bdf8" stroke-width="1.5"/>
+    <rect width="532" height="32" rx="10" fill="#1e293b"/>
+    <text x="14" y="21" fill="#38bdf8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="700">2. ESP32-S3-WROOM-1 PIN CONTRACT (29 ACTIVE PINS · 0 COLLISIONS)</text>
+    <rect x="16" y="46" width="242" height="114" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="26" y="65" fill="#38bdf8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="700">drv_pan (MCPWM0 + ADC + SPI)</text>
+    <text x="26" y="84" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 4,5,6  : PAN_PWM_A/B/C (25kHz)</text>
+    <text x="26" y="101" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 1      : PAN_ISENSE_ADC</text>
+    <text x="26" y="118" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 7,8    : NSLEEP / NFAULT</text>
+    <text x="26" y="135" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 40     : DRV_PAN_CS_N</text>
+    <rect x="274" y="46" width="242" height="114" rx="8" fill="#0f172a" stroke="#fb923c" stroke-width="1.2"/>
+    <text x="284" y="65" fill="#fb923c" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="700">drv_tilt (MCPWM1 + ADC + SPI)</text>
+    <text x="284" y="84" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 9,10,11: TILT_PWM_A/B/C (25kHz)</text>
+    <text x="284" y="101" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 2      : TILT_ISENSE_ADC</text>
+    <text x="284" y="118" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 12,13  : NSLEEP / NFAULT</text>
+    <text x="284" y="135" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 41     : DRV_TILT_CS_N</text>
+    <rect x="16" y="172" width="242" height="106" rx="8" fill="#0f172a" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="26" y="191" fill="#4ade80" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="700">SPI2 (4 MHz) &amp; I2C0 (400 kHz)</text>
+    <text x="26" y="210" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 35..37 : SPI_MOSI / SCK / MISO</text>
+    <text x="26" y="227" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 38,39  : ENC_PAN / TILT_CS_N</text>
+    <text x="26" y="244" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 15,16  : SYS_I2C_SDA / SCL</text>
+    <text x="26" y="261" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 42     : INA226_ALERT_N</text>
+    <rect x="274" y="172" width="242" height="106" rx="8" fill="#0f172a" stroke="#eab308" stroke-width="1.2"/>
+    <text x="284" y="191" fill="#facc15" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="700">TWAI CAN 2.0B, USB &amp; Safety</text>
+    <text x="284" y="210" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 17,18  : CAN_TX / RX (500 kbps)</text>
+    <text x="284" y="227" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 19,20  : Native USB-JTAG D-/D+</text>
+    <text x="284" y="244" fill="#fca5a5" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 14,21  : SAFETY_EN / ESTOP_IN</text>
+    <text x="284" y="261" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">GPIO 48     : STATUS_LED</text>
+    <rect x="16" y="290" width="500" height="40" rx="7" fill="#1e293b" stroke="#475569"/>
+    <text x="26" y="314" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">Reserved System / Flash / Boot Guard Blocked: GPIOs [0, 3, 26..32, 45, 46]</text>
+  </g>
+  <g transform="translate(972,72)">
+    <rect width="394" height="344" rx="10" fill="#162033" stroke="#334155" stroke-width="1.4"/>
+    <rect width="394" height="32" rx="10" fill="#1e293b"/>
+    <text x="14" y="21" fill="#4ade80" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="700">3. ACTUATORS, HARNESS &amp; BENCH</text>
+    <rect x="16" y="48" width="362" height="82" rx="8" fill="#0f172a" stroke="#334155"/>
+    <text x="28" y="68" fill="#f8fafc" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="700">2x TI DRV8316 -&gt; Dual 5:1 Gimbal BLDC</text>
+    <text x="28" y="87" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• 20 AWG Silicone 3-Phase Looms (11A rated vs 2.5A)</text>
+    <text x="28" y="104" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• Peak utilization: 21.5% RMS / 5.0 W electrical</text>
+    <text x="28" y="120" fill="#38bdf8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">• Tilt loom routed via Ø24 mm hollow pan bore</text>
+    <rect x="16" y="142" width="362" height="74" rx="8" fill="#0f172a" stroke="#334155"/>
+    <text x="28" y="162" fill="#f8fafc" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="700">2x AS5048A 14-Bit Magnetic Encoders</text>
+    <text x="28" y="181" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• 0.022 deg resolution · 26 AWG shielded JST-GH</text>
+    <text x="28" y="199" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• CRC dropout interlock latches PWM High-Z &lt;10 ms</text>
+    <rect x="16" y="228" width="362" height="102" rx="8" fill="#0c2438" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="28" y="249" fill="#38bdf8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="700">Dual Stage 4 Build Targets from 1 ICD:</text>
+    <text x="28" y="269" fill="#e2e8f0" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">1. Custom PCB: pan_tilt_controller.kicad_sch</text>
+    <text x="28" y="287" fill="#e2e8f0" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">   + 70x70x1.6 mm pcb.step inside base_housing</text>
+    <text x="28" y="305" fill="#e2e8f0" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">2. Bench Prototype: breadboard_viewer.html</text>
+    <text x="28" y="321" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">   (ESP32-S3-DevKitC-1 J1/J3 pin spotlight + checklist)</text>
+  </g>
+  <line x1="404" y1="244" x2="420" y2="244" stroke="#ef4444" stroke-width="1.6" marker-end="url(#arrPwr)"/>
+  <line x1="954" y1="244" x2="970" y2="244" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrSig)"/>
+</svg>

@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1390" height="530" viewBox="0 0 1390 530">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#111c33"/>
+    </linearGradient>
+    <linearGradient id="ssotGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0c4a6e"/>
+      <stop offset="50%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#0c4a6e"/>
+    </linearGradient>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+  <rect width="1390" height="530" rx="14" fill="url(#bgGrad)" stroke="#334155" stroke-width="1.5"/>
+  <text x="24" y="34" fill="#f8fafc" font-family="-apple-system,Segoe UI,Roboto,Helvetica,sans-serif" font-size="19" font-weight="700">pan_tilt_v01 — End-to-End Deterministic Cyber-Physical Factory Pipeline (Stages 1–6)</text>
+  <text x="24" y="54" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="12">One canonical specification compiles &amp; gates Mechanical CAD, MuJoCo Dynamics, CalculiX FEA, KiCad 9 ECAD, C11 Firmware, and Live 3D Digital Twin</text>
+  <rect x="24" y="70" width="1342" height="64" rx="10" fill="url(#ssotGrad)" stroke="#38bdf8" stroke-width="1.6"/>
+  <text x="42" y="95" fill="#38bdf8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="700">SINGLE SOURCE OF TRUTH (SSOT)</text>
+  <text x="282" y="95" fill="#f8fafc" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="13.5" font-weight="700">products/pan_tilt_v01/spec/icd.yaml  +  requirements.yaml  +  contracts/telemetry.proto</text>
+  <text x="42" y="118" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.2">SI Units: mm · kg · deg · Nm · V · A · Hz  |  SHA-256: 47884ae4…  |  2-DOF Gimbal · 24V DRV8316 FOC · ESP32-S3 · Dual 14-bit AS5048A SPI</text>
+  <rect x="1158" y="81" width="194" height="42" rx="7" fill="#0f172a" stroke="#f59e0b" stroke-width="1.3"/>
+  <text x="1170" y="99" fill="#fbbf24" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="700">factory diff / iterate</text>
+  <text x="1170" y="115" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10">Cascades KPI deltas + ledger</text>
+  <line x1="130" y1="134" x2="130" y2="162" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrowCyan)"/>
+  <line x1="356" y1="134" x2="356" y2="162" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrowCyan)"/>
+  <line x1="582" y1="134" x2="582" y2="162" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrowCyan)"/>
+  <line x1="808" y1="134" x2="808" y2="162" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrowCyan)"/>
+  <line x1="1034" y1="134" x2="1034" y2="162" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrowCyan)"/>
+  <line x1="1260" y1="134" x2="1260" y2="162" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrowCyan)"/>
+  <g transform="translate(24,166)">
+    <rect width="212" height="246" rx="10" fill="#162033" stroke="#334155" stroke-width="1.4"/>
+    <rect width="212" height="32" rx="10" fill="#1e293b"/>
+    <text x="12" y="21" fill="#38bdf8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700">STAGE 1 · Spec &amp; Codegen</text>
+    <text x="12" y="52" fill="#e2e8f0" font-family="-apple-system,Segoe UI,Roboto,Helvetica,sans-serif" font-size="12" font-weight="600">Pydantic v2 + Jinja2 + protoc</text>
+    <text x="12" y="74" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• JSON Schema &amp; SI check</text>
+    <text x="12" y="92" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• Bus &amp; GPIO conflict scan</text>
+    <text x="12" y="116" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">Compiled Outputs:</text>
+    <text x="12" y="134" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">icd_pins.h / icd_limits.h</text>
+    <text x="12" y="150" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">telemetry_wire.c/.h (C11)</text>
+    <text x="12" y="166" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">telemetry_pb2.py + params</text>
+    <rect x="10" y="186" width="192" height="48" rx="7" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="18" y="204" fill="#4ade80" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">PASS · GATE 1</text>
+    <text x="18" y="222" fill="#dcfce7" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">0 errors · 29 pins clean</text>
+  </g>
+  <g transform="translate(250,166)">
+    <rect width="212" height="246" rx="10" fill="#162033" stroke="#334155" stroke-width="1.4"/>
+    <rect width="212" height="32" rx="10" fill="#1e293b"/>
+    <text x="12" y="21" fill="#38bdf8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700">STAGE 2 · Parametric CAD</text>
+    <text x="12" y="52" fill="#e2e8f0" font-family="-apple-system,Segoe UI,Roboto,Helvetica,sans-serif" font-size="12" font-weight="600">build123d + trimesh B-Rep</text>
+    <text x="12" y="74" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• 6 parametric 3D solids</text>
+    <text x="12" y="92" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• PCB bay &amp; RF window check</text>
+    <text x="12" y="116" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">Git-LFS Neutral Outputs:</text>
+    <text x="12" y="134" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">pan_tilt_assembly.step/.glb</text>
+    <text x="12" y="150" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">COL_*.stl convex hulls</text>
+    <text x="12" y="166" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">mass_properties.json</text>
+    <rect x="10" y="186" width="192" height="48" rx="7" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="18" y="204" fill="#4ade80" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">PASS · GATE 2</text>
+    <text x="18" y="222" fill="#dcfce7" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">0.735/1.20 kg · 0 clashes</text>
+  </g>
+  <g transform="translate(476,166)">
+    <rect width="212" height="246" rx="10" fill="#162033" stroke="#334155" stroke-width="1.4"/>
+    <rect width="212" height="32" rx="10" fill="#1e293b"/>
+    <text x="12" y="21" fill="#38bdf8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700">STAGE 3 · Dynamics &amp; FEA</text>
+    <text x="12" y="52" fill="#e2e8f0" font-family="-apple-system,Segoe UI,Roboto,Helvetica,sans-serif" font-size="12" font-weight="600">MuJoCo 4.2 + Gmsh/CalculiX</text>
+    <text x="12" y="74" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• CAD-&gt;MJCF auto-compile</text>
+    <text x="12" y="92" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• 121-pt collision &amp; sizing</text>
+    <text x="12" y="116" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">Physics &amp; Stress Outputs:</text>
+    <text x="12" y="134" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">artifacts/sim/robot.mjcf</text>
+    <text x="12" y="150" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">actuator_sizing.json (21.5%)</text>
+    <text x="12" y="166" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">fea_summary.json (34 N stall)</text>
+    <rect x="10" y="186" width="192" height="48" rx="7" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="18" y="204" fill="#4ade80" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">PASS · GATE 3</text>
+    <text x="18" y="222" fill="#dcfce7" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">100% reach · SF = 119.14</text>
+  </g>
+  <g transform="translate(702,166)">
+    <rect width="212" height="246" rx="10" fill="#162033" stroke="#334155" stroke-width="1.4"/>
+    <rect width="212" height="32" rx="10" fill="#1e293b"/>
+    <text x="12" y="21" fill="#38bdf8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700">STAGE 4 · ECAD &amp; Harness</text>
+    <text x="12" y="52" fill="#e2e8f0" font-family="-apple-system,Segoe UI,Roboto,Helvetica,sans-serif" font-size="12" font-weight="600">kicad-cli 9 + WireViz</text>
+    <text x="12" y="74" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• Headless ERC/DRC + net diff</text>
+    <text x="12" y="92" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• V/I/P derating &amp; AWG check</text>
+    <text x="12" y="116" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">Electrical Outputs:</text>
+    <text x="12" y="134" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">netlist.xml · bom.csv · pcb.step</text>
+    <text x="12" y="150" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">pan_tilt_harness.svg (5 looms)</text>
+    <text x="12" y="166" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">breadboard_viewer.html</text>
+    <rect x="10" y="186" width="192" height="48" rx="7" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="18" y="204" fill="#4ade80" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">PASS · GATE 4</text>
+    <text x="18" y="222" fill="#dcfce7" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">0 ERC · 29/29 pins · 0 derate</text>
+  </g>
+  <g transform="translate(928,166)">
+    <rect width="212" height="246" rx="10" fill="#162033" stroke="#334155" stroke-width="1.4"/>
+    <rect width="212" height="32" rx="10" fill="#1e293b"/>
+    <text x="12" y="21" fill="#38bdf8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700">STAGE 5 · Firmware &amp; Twin</text>
+    <text x="12" y="52" fill="#e2e8f0" font-family="-apple-system,Segoe UI,Roboto,Helvetica,sans-serif" font-size="12" font-weight="600">C11 HAL + FastAPI + Viser</text>
+    <text x="12" y="74" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• HAL isolation + cppcheck</text>
+    <text x="12" y="92" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• Bit-exact C&lt;-&gt;Py proto3</text>
+    <text x="12" y="116" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">Software Outputs:</text>
+    <text x="12" y="134" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">ESP32-S3 HAL + libpan_tilt_core</text>
+    <text x="12" y="150" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">FastAPI /api/v1/telemetry</text>
+    <text x="12" y="166" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">Viser 3D Twin + MCAP logger</text>
+    <rect x="10" y="186" width="192" height="48" rx="7" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="18" y="204" fill="#4ade80" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">PASS · GATE 5</text>
+    <text x="18" y="222" fill="#dcfce7" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">gcc -Werror · 100% wire match</text>
+  </g>
+  <g transform="translate(1154,166)">
+    <rect width="212" height="246" rx="10" fill="#162033" stroke="#334155" stroke-width="1.4"/>
+    <rect width="212" height="32" rx="10" fill="#1e293b"/>
+    <text x="12" y="21" fill="#38bdf8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700">STAGE 6 · SiL &amp; HIL Evals</text>
+    <text x="12" y="52" fill="#e2e8f0" font-family="-apple-system,Segoe UI,Roboto,Helvetica,sans-serif" font-size="12" font-weight="600">Closed-Loop C11 &lt;-&gt; MuJoCo</text>
+    <text x="12" y="74" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• 3 nominal trajectories</text>
+    <text x="12" y="92" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">• 5 hardware fault interlocks</text>
+    <text x="12" y="116" fill="#cbd5e1" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">Verification Outputs:</text>
+    <text x="12" y="134" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">traceability_report.json</text>
+    <text x="12" y="150" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">sil_step_response.svg/.mcap</text>
+    <text x="12" y="166" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">hil_report.json (HITL gated)</text>
+    <rect x="10" y="186" width="192" height="48" rx="7" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+    <text x="18" y="204" fill="#4ade80" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">PASS · GATE 6</text>
+    <text x="18" y="222" fill="#dcfce7" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="9.8">8/8 SiL · 206/407 ms settle</text>
+  </g>
+  <line x1="236" y1="289" x2="248" y2="289" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrowCyan)"/>
+  <line x1="462" y1="289" x2="474" y2="289" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrowCyan)"/>
+  <line x1="688" y1="289" x2="700" y2="289" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrowCyan)"/>
+  <line x1="914" y1="289" x2="926" y2="289" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrowCyan)"/>
+  <line x1="1140" y1="289" x2="1152" y2="289" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrowCyan)"/>
+  <rect x="24" y="428" width="656" height="82" rx="10" fill="#131c31" stroke="#38bdf8" stroke-dasharray="5,3" stroke-width="1.3"/>
+  <text x="40" y="450" fill="#38bdf8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700">TWO-PLANE EXECUTION ARCHITECTURE (R-01 MITIGATION)</text>
+  <text x="40" y="471" fill="#e2e8f0" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">Authoring Plane: Scoped Read-Only MCPs (&lt;= 40 tools: build123d_mcp, kicad_mcp) + Desktop CAD/ECAD</text>
+  <text x="40" y="491" fill="#94a3b8" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">Verification Plane: Headless Docker linux/amd64 CI consuming strictly Git &amp; Git-LFS neutral artifacts</text>
+  <rect x="696" y="428" width="670" height="82" rx="10" fill="#231815" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="712" y="450" fill="#fbbf24" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="11.5" font-weight="700">HUMAN-IN-THE-LOOP (HITL) GOVERNANCE GATES (EXPLICIT SIGN-OFF REQUIRED)</text>
+  <text x="712" y="471" fill="#fde68a" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">1. Live Fusion/KiCad writes   2. High-current (24V DRV8316) &amp; 2.4GHz RF PCB layout commits</text>
+  <text x="712" y="491" fill="#fcd34d" font-family="SFMono-Regular,Menlo,Consolas,monospace" font-size="10.2">3. ERC/DRC/FEA warning waivers   4. Physical HIL motor motion   5. Fab release (factory ecad release)</text>
+</svg>
