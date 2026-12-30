@@ -1,0 +1,351 @@
+# AUTO-GENERATED FROM spec/icd.yaml — DO NOT EDIT MANUALLY
+# Product: cart_pole_v01 | Source ICD SHA-256: 68efec61055a20ce77b2590d7c59f3aff35f55eab4cabb5d9624ae09b40556d3
+metadata:
+  title: cart_pole_v01 Breadboard and Bench Breakout Wiring
+  pn: cart_pole_v01-BB-01
+  company: Physical Factory (Auto-generated from spec/icd.yaml)
+connectors:
+  X_PSU_24V:
+    type: Wago 221 / Screw Term (OFF-BB)
+    pincount: 2
+    pinlabels:
+    - VBUS_24V
+    - GND_PWR
+    notes: Bench PSU 24V 4A + 4A fuse + SMBJ24A TVS (OFF-BREADBOARD)
+  M_BUCK_5V:
+    type: 24V-to-5V Buck Breakout
+    pincount: 4
+    pinlabels:
+    - VIN_24V
+    - GND_IN
+    - VOUT_5V
+    - GND_OUT
+    notes: Off-breadboard 24V input to DevKit 5V rail
+  U_DEVKIT:
+    type: ESP32-S3-DevKitC-1 (USB-C)
+    pincount: 24
+    pinlabels:
+    - 5V_IN
+    - 3V3_OUT
+    - GND
+    - GPIO1_CART_ISENSE_ADC
+    - GPIO4_CART_PWM_A
+    - GPIO5_CART_PWM_B
+    - GPIO6_CART_PWM_C
+    - GPIO7_CART_DRV_NSLEEP
+    - GPIO8_CART_DRV_NFAULT
+    - GPIO9_LIMIT_LEFT_N
+    - GPIO10_LIMIT_RIGHT_N
+    - GPIO14_SAFETY_ENABLE_OUT
+    - GPIO15_SYS_I2C_SDA
+    - GPIO16_SYS_I2C_SCL
+    - GPIO17_CAN_TX
+    - GPIO18_CAN_RX
+    - GPIO21_ESTOP_SENSE_IN
+    - GPIO35_ENC_SPI_MOSI
+    - GPIO36_ENC_SPI_SCK
+    - GPIO37_ENC_SPI_MISO
+    - GPIO38_ENC_CART_CS_N
+    - GPIO39_ENC_PEND_CS_N
+    - GPIO40_DRV_CART_CS_N
+    - GPIO42_INA226_ALERT_N
+    notes: Mounted on solderless breadboard (3.3V logic zone)
+  M_DRV_CART:
+    type: DRV8316 Eval Breakout (OFF-BB)
+    pincount: 10
+    pinlabels:
+    - VM_24V
+    - GND_PWR
+    - GND_LOG
+    - CART_ISENSE_ADC
+    - CART_PWM_A
+    - CART_PWM_B
+    - CART_PWM_C
+    - CART_DRV_NSLEEP
+    - CART_DRV_NFAULT
+    - DRV_CART_CS_N
+    notes: cart 3-phase FOC driver (3.0A limit, OFF-BREADBOARD)
+  M_ENC_CART:
+    type: AS5048A Breakout (Breadboard)
+    pincount: 6
+    pinlabels:
+    - VDD_3V3
+    - GND
+    - SCK
+    - MOSI
+    - MISO
+    - CSN
+    notes: 3.3V SPI sensor (enc_cart)
+  M_ENC_PENDULUM:
+    type: AS5048A Breakout (Breadboard)
+    pincount: 6
+    pinlabels:
+    - VDD_3V3
+    - GND
+    - SCK
+    - MOSI
+    - MISO
+    - CSN
+    notes: 3.3V SPI sensor (enc_pendulum)
+  M_I2C_SENSORS:
+    type: INA226 (0x40) + TMP117 (0x48)
+    pincount: 5
+    pinlabels:
+    - VDD_3V3
+    - GND
+    - SYS_I2C_SDA
+    - SYS_I2C_SCL
+    - INA226_ALERT_N
+    notes: Breadboard I2C bus with 4.7 kOhm pull-ups to 3.3V
+  M_CAN_XCVR:
+    type: SN65HVD230 3.3V CAN Breakout
+    pincount: 4
+    pinlabels:
+    - VDD_3V3
+    - GND
+    - CAN_TX
+    - CAN_RX
+    notes: Breadboard 3.3V CAN transceiver (120 Ohm bus terminator)
+  M_SAFETY_IO:
+    type: E-Stop and Limit Switches (Breadboard)
+    pincount: 6
+    pinlabels:
+    - VDD_3V3
+    - GND
+    - LIMIT_LEFT_N
+    - LIMIT_RIGHT_N
+    - SAFETY_ENABLE_OUT
+    - ESTOP_SENSE_IN
+    notes: Active-low safety inputs with 10 kOhm pull-ups to 3.3V
+cables:
+  W_PWR_BUCK:
+    gauge: 18 AWG
+    length: 0.2
+    wirecount: 2
+    colors:
+    - RD
+    - BK
+    notes: OFF-BREADBOARD 18 AWG 24V supply to buck
+  W_5V_STAR_GND:
+    gauge: 22 AWG
+    length: 0.15
+    wirecount: 2
+    colors:
+    - OG
+    - BK
+    notes: 5V logic power and single star-ground to breadboard
+  W_PWR_DRV_CART:
+    gauge: 18 AWG
+    length: 0.25
+    wirecount: 2
+    colors:
+    - RD
+    - BK
+    notes: OFF-BREADBOARD 18 AWG 24V motor power to drv_cart
+  W_JMP_DRV_CART:
+    gauge: 22 AWG
+    length: 0.15
+    wirecount: 8
+    colors:
+    - BK
+    - BN
+    - YE
+    - GN
+    - BU
+    - VT
+    - WH
+    - VT
+    notes: 22 AWG DuPont 3.3V logic jumpers to drv_cart
+  W_JMP_ENC_CART:
+    gauge: 22 AWG
+    length: 0.2
+    wirecount: 6
+    colors:
+    - RD
+    - BK
+    - YE
+    - GN
+    - BU
+    - VT
+    notes: 22 AWG DuPont SPI jumpers to enc_cart
+  W_JMP_ENC_PENDULUM:
+    gauge: 22 AWG
+    length: 0.2
+    wirecount: 6
+    colors:
+    - RD
+    - BK
+    - YE
+    - GN
+    - BU
+    - VT
+    notes: 22 AWG DuPont SPI jumpers to enc_pendulum
+  W_JMP_I2C:
+    gauge: 22 AWG
+    length: 0.12
+    wirecount: 5
+    colors:
+    - RD
+    - BK
+    - BU
+    - YE
+    - WH
+    notes: 22 AWG DuPont I2C jumpers (SDA, SCL, ALERT)
+  W_JMP_CAN:
+    gauge: 22 AWG
+    length: 0.12
+    wirecount: 4
+    colors:
+    - RD
+    - BK
+    - GN
+    - WH
+    notes: 22 AWG DuPont CAN TX/RX jumpers
+  W_JMP_SAFETY:
+    gauge: 22 AWG
+    length: 0.15
+    wirecount: 6
+    colors:
+    - RD
+    - BK
+    - BN
+    - BN
+    - OG
+    - OG
+    notes: 22 AWG DuPont jumpers for E-Stop, safety enable and limits
+connections:
+- - X_PSU_24V:
+    - 1
+    - 2
+  - W_PWR_BUCK:
+    - 1
+    - 2
+  - M_BUCK_5V:
+    - 1
+    - 2
+- - M_BUCK_5V:
+    - 3
+    - 4
+  - W_5V_STAR_GND:
+    - 1
+    - 2
+  - U_DEVKIT:
+    - 1
+    - 3
+- - X_PSU_24V:
+    - 1
+    - 2
+  - W_PWR_DRV_CART:
+    - 1
+    - 2
+  - M_DRV_CART:
+    - 1
+    - 2
+- - U_DEVKIT:
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 23
+  - W_JMP_DRV_CART:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+  - M_DRV_CART:
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+- - U_DEVKIT:
+    - 2
+    - 3
+    - 19
+    - 18
+    - 20
+    - 21
+  - W_JMP_ENC_CART:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+  - M_ENC_CART:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+- - U_DEVKIT:
+    - 2
+    - 3
+    - 19
+    - 18
+    - 20
+    - 22
+  - W_JMP_ENC_PENDULUM:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+  - M_ENC_PENDULUM:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+- - U_DEVKIT:
+    - 2
+    - 3
+    - 13
+    - 14
+    - 24
+  - W_JMP_I2C: &id001
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+  - M_I2C_SENSORS: *id001
+- - U_DEVKIT:
+    - 2
+    - 3
+    - 15
+    - 16
+  - W_JMP_CAN: &id002
+    - 1
+    - 2
+    - 3
+    - 4
+  - M_CAN_XCVR: *id002
+- - U_DEVKIT:
+    - 2
+    - 3
+    - 10
+    - 11
+    - 12
+    - 17
+  - W_JMP_SAFETY: &id003
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+  - M_SAFETY_IO: *id003

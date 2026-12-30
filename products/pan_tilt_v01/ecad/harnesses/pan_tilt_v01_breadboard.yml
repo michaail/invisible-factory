@@ -1,0 +1,421 @@
+# AUTO-GENERATED FROM spec/icd.yaml — DO NOT EDIT MANUALLY
+# Product: pan_tilt_v01 | Source ICD SHA-256: 47884ae46a9bd08d5f5669e1cb4120c389fa260df6942269092d94b7a9e30644
+metadata:
+  title: pan_tilt_v01 Breadboard and Bench Breakout Wiring
+  pn: pan_tilt_v01-BB-01
+  company: Physical Factory (Auto-generated from spec/icd.yaml)
+connectors:
+  X_PSU_24V:
+    type: Wago 221 / Screw Term (OFF-BB)
+    pincount: 2
+    pinlabels:
+    - VBUS_24V
+    - GND_PWR
+    notes: Bench PSU 24V 4A + 4A fuse + SMBJ24A TVS (OFF-BREADBOARD)
+  M_BUCK_5V:
+    type: 24V-to-5V Buck Breakout
+    pincount: 4
+    pinlabels:
+    - VIN_24V
+    - GND_IN
+    - VOUT_5V
+    - GND_OUT
+    notes: Off-breadboard 24V input to DevKit 5V rail
+  U_DEVKIT:
+    type: ESP32-S3-DevKitC-1 (USB-C)
+    pincount: 29
+    pinlabels:
+    - 5V_IN
+    - 3V3_OUT
+    - GND
+    - GPIO1_PAN_ISENSE_ADC
+    - GPIO2_TILT_ISENSE_ADC
+    - GPIO4_PAN_PWM_A
+    - GPIO5_PAN_PWM_B
+    - GPIO6_PAN_PWM_C
+    - GPIO7_PAN_DRV_NSLEEP
+    - GPIO8_PAN_DRV_NFAULT
+    - GPIO9_TILT_PWM_A
+    - GPIO10_TILT_PWM_B
+    - GPIO11_TILT_PWM_C
+    - GPIO12_TILT_DRV_NSLEEP
+    - GPIO13_TILT_DRV_NFAULT
+    - GPIO14_SAFETY_ENABLE_OUT
+    - GPIO15_SYS_I2C_SDA
+    - GPIO16_SYS_I2C_SCL
+    - GPIO17_CAN_TX
+    - GPIO18_CAN_RX
+    - GPIO21_ESTOP_SENSE_IN
+    - GPIO35_ENC_SPI_MOSI
+    - GPIO36_ENC_SPI_SCK
+    - GPIO37_ENC_SPI_MISO
+    - GPIO38_ENC_PAN_CS_N
+    - GPIO39_ENC_TILT_CS_N
+    - GPIO40_DRV_PAN_CS_N
+    - GPIO41_DRV_TILT_CS_N
+    - GPIO42_INA226_ALERT_N
+    notes: Mounted on solderless breadboard (3.3V logic zone)
+  M_DRV_PAN:
+    type: DRV8316 Eval Breakout (OFF-BB)
+    pincount: 10
+    pinlabels:
+    - VM_24V
+    - GND_PWR
+    - GND_LOG
+    - PAN_ISENSE_ADC
+    - PAN_PWM_A
+    - PAN_PWM_B
+    - PAN_PWM_C
+    - PAN_DRV_NSLEEP
+    - PAN_DRV_NFAULT
+    - DRV_PAN_CS_N
+    notes: pan 3-phase FOC driver (2.5A limit, OFF-BREADBOARD)
+  M_DRV_TILT:
+    type: DRV8316 Eval Breakout (OFF-BB)
+    pincount: 10
+    pinlabels:
+    - VM_24V
+    - GND_PWR
+    - GND_LOG
+    - TILT_ISENSE_ADC
+    - TILT_PWM_A
+    - TILT_PWM_B
+    - TILT_PWM_C
+    - TILT_DRV_NSLEEP
+    - TILT_DRV_NFAULT
+    - DRV_TILT_CS_N
+    notes: tilt 3-phase FOC driver (2.5A limit, OFF-BREADBOARD)
+  M_ENC_PAN:
+    type: AS5048A Breakout (Breadboard)
+    pincount: 6
+    pinlabels:
+    - VDD_3V3
+    - GND
+    - SCK
+    - MOSI
+    - MISO
+    - CSN
+    notes: 3.3V SPI sensor (enc_pan)
+  M_ENC_TILT:
+    type: AS5048A Breakout (Breadboard)
+    pincount: 6
+    pinlabels:
+    - VDD_3V3
+    - GND
+    - SCK
+    - MOSI
+    - MISO
+    - CSN
+    notes: 3.3V SPI sensor (enc_tilt)
+  M_I2C_SENSORS:
+    type: INA226 (0x40) + TMP117 (0x48)
+    pincount: 5
+    pinlabels:
+    - VDD_3V3
+    - GND
+    - SYS_I2C_SDA
+    - SYS_I2C_SCL
+    - INA226_ALERT_N
+    notes: Breadboard I2C bus with 4.7 kOhm pull-ups to 3.3V
+  M_CAN_XCVR:
+    type: SN65HVD230 3.3V CAN Breakout
+    pincount: 4
+    pinlabels:
+    - VDD_3V3
+    - GND
+    - CAN_TX
+    - CAN_RX
+    notes: Breadboard 3.3V CAN transceiver (120 Ohm bus terminator)
+  M_SAFETY_IO:
+    type: E-Stop and Limit Switches (Breadboard)
+    pincount: 4
+    pinlabels:
+    - VDD_3V3
+    - GND
+    - SAFETY_ENABLE_OUT
+    - ESTOP_SENSE_IN
+    notes: Active-low safety inputs with 10 kOhm pull-ups to 3.3V
+cables:
+  W_PWR_BUCK:
+    gauge: 18 AWG
+    length: 0.2
+    wirecount: 2
+    colors:
+    - RD
+    - BK
+    notes: OFF-BREADBOARD 18 AWG 24V supply to buck
+  W_5V_STAR_GND:
+    gauge: 22 AWG
+    length: 0.15
+    wirecount: 2
+    colors:
+    - OG
+    - BK
+    notes: 5V logic power and single star-ground to breadboard
+  W_PWR_DRV_PAN:
+    gauge: 18 AWG
+    length: 0.25
+    wirecount: 2
+    colors:
+    - RD
+    - BK
+    notes: OFF-BREADBOARD 18 AWG 24V motor power to drv_pan
+  W_JMP_DRV_PAN:
+    gauge: 22 AWG
+    length: 0.15
+    wirecount: 8
+    colors:
+    - BK
+    - BN
+    - YE
+    - GN
+    - BU
+    - VT
+    - WH
+    - VT
+    notes: 22 AWG DuPont 3.3V logic jumpers to drv_pan
+  W_PWR_DRV_TILT:
+    gauge: 18 AWG
+    length: 0.25
+    wirecount: 2
+    colors:
+    - RD
+    - BK
+    notes: OFF-BREADBOARD 18 AWG 24V motor power to drv_tilt
+  W_JMP_DRV_TILT:
+    gauge: 22 AWG
+    length: 0.15
+    wirecount: 8
+    colors:
+    - BK
+    - BN
+    - YE
+    - GN
+    - BU
+    - VT
+    - WH
+    - VT
+    notes: 22 AWG DuPont 3.3V logic jumpers to drv_tilt
+  W_JMP_ENC_PAN:
+    gauge: 22 AWG
+    length: 0.2
+    wirecount: 6
+    colors:
+    - RD
+    - BK
+    - YE
+    - GN
+    - BU
+    - VT
+    notes: 22 AWG DuPont SPI jumpers to enc_pan
+  W_JMP_ENC_TILT:
+    gauge: 22 AWG
+    length: 0.2
+    wirecount: 6
+    colors:
+    - RD
+    - BK
+    - YE
+    - GN
+    - BU
+    - VT
+    notes: 22 AWG DuPont SPI jumpers to enc_tilt
+  W_JMP_I2C:
+    gauge: 22 AWG
+    length: 0.12
+    wirecount: 5
+    colors:
+    - RD
+    - BK
+    - BU
+    - YE
+    - WH
+    notes: 22 AWG DuPont I2C jumpers (SDA, SCL, ALERT)
+  W_JMP_CAN:
+    gauge: 22 AWG
+    length: 0.12
+    wirecount: 4
+    colors:
+    - RD
+    - BK
+    - GN
+    - WH
+    notes: 22 AWG DuPont CAN TX/RX jumpers
+  W_JMP_SAFETY:
+    gauge: 22 AWG
+    length: 0.15
+    wirecount: 4
+    colors:
+    - RD
+    - BK
+    - OG
+    - OG
+    notes: 22 AWG DuPont jumpers for E-Stop, safety enable and limits
+connections:
+- - X_PSU_24V:
+    - 1
+    - 2
+  - W_PWR_BUCK:
+    - 1
+    - 2
+  - M_BUCK_5V:
+    - 1
+    - 2
+- - M_BUCK_5V:
+    - 3
+    - 4
+  - W_5V_STAR_GND:
+    - 1
+    - 2
+  - U_DEVKIT:
+    - 1
+    - 3
+- - X_PSU_24V:
+    - 1
+    - 2
+  - W_PWR_DRV_PAN:
+    - 1
+    - 2
+  - M_DRV_PAN:
+    - 1
+    - 2
+- - U_DEVKIT:
+    - 3
+    - 4
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 27
+  - W_JMP_DRV_PAN:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+  - M_DRV_PAN:
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+- - X_PSU_24V:
+    - 1
+    - 2
+  - W_PWR_DRV_TILT:
+    - 1
+    - 2
+  - M_DRV_TILT:
+    - 1
+    - 2
+- - U_DEVKIT:
+    - 3
+    - 5
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 28
+  - W_JMP_DRV_TILT:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+  - M_DRV_TILT:
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+- - U_DEVKIT:
+    - 2
+    - 3
+    - 23
+    - 22
+    - 24
+    - 25
+  - W_JMP_ENC_PAN:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+  - M_ENC_PAN:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+- - U_DEVKIT:
+    - 2
+    - 3
+    - 23
+    - 22
+    - 24
+    - 26
+  - W_JMP_ENC_TILT:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+  - M_ENC_TILT:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+- - U_DEVKIT:
+    - 2
+    - 3
+    - 17
+    - 18
+    - 29
+  - W_JMP_I2C: &id001
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+  - M_I2C_SENSORS: *id001
+- - U_DEVKIT:
+    - 2
+    - 3
+    - 19
+    - 20
+  - W_JMP_CAN: &id002
+    - 1
+    - 2
+    - 3
+    - 4
+  - M_CAN_XCVR: *id002
+- - U_DEVKIT:
+    - 2
+    - 3
+    - 16
+    - 21
+  - W_JMP_SAFETY: &id003
+    - 1
+    - 2
+    - 3
+    - 4
+  - M_SAFETY_IO: *id003

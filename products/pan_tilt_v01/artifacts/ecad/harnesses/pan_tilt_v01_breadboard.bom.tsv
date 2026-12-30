@@ -1,0 +1,15 @@
+Id	Description	Qty	Unit	Designators
+1	Cable, 2 x 18 AWG	0.7	m	W_PWR_BUCK, W_PWR_DRV_PAN, W_PWR_DRV_TILT
+2	Cable, 2 x 22 AWG	0.15	m	W_5V_STAR_GND
+3	Cable, 4 x 22 AWG	0.27	m	W_JMP_CAN, W_JMP_SAFETY
+4	Cable, 5 x 22 AWG	0.12	m	W_JMP_I2C
+5	Cable, 6 x 22 AWG	0.4	m	W_JMP_ENC_PAN, W_JMP_ENC_TILT
+6	Cable, 8 x 22 AWG	0.3	m	W_JMP_DRV_PAN, W_JMP_DRV_TILT
+7	Connector, 24V-to-5V Buck Breakout, 4 pins	1		M_BUCK_5V
+8	Connector, AS5048A Breakout (Breadboard), 6 pins	2		M_ENC_PAN, M_ENC_TILT
+9	Connector, DRV8316 Eval Breakout (OFF-BB), 10 pins	2		M_DRV_PAN, M_DRV_TILT
+10	Connector, E-Stop and Limit Switches (Breadboard), 4 pins	1		M_SAFETY_IO
+11	Connector, ESP32-S3-DevKitC-1 (USB-C), 29 pins	1		U_DEVKIT
+12	Connector, INA226 (0x40) + TMP117 (0x48), 5 pins	1		M_I2C_SENSORS
+13	Connector, SN65HVD230 3.3V CAN Breakout, 4 pins	1		M_CAN_XCVR
+14	Connector, Wago 221 / Screw Term (OFF-BB), 2 pins	1		X_PSU_24V

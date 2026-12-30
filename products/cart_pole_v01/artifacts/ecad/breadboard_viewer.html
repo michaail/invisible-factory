@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>cart_pole_v01 — Interactive Breadboard Wiring Guide</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --card: #162033; --border: #334155;
+    --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+    --danger: #ef4444; --danger-bg: rgba(239,68,68,0.12);
+    --ok: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.45;
+  }
+  header {
+    padding: 18px 24px; border-bottom: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: #0b1220;
+  }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .progress-pill {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 999px;
+    padding: 6px 14px; font-size: 13px; font-weight: 600;
+  }
+  .tabs {
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 24px;
+    background: #111a2e; border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 13px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.15s;
+  }
+  .tab:hover { border-color: var(--accent); }
+  .tab.active { background: #0c4a6e; border-color: var(--accent); color: #fff; }
+  .tab .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .layout {
+    display: grid; grid-template-columns: 440px 1fr; gap: 20px;
+    padding: 20px 24px; max-width: 1520px; margin: 0 auto;
+  }
+  @media (max-width: 1050px) { .layout { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px;
+  }
+  .panel h2 { margin: 0 0 8px 0; font-size: 16px; }
+  .summary { color: var(--muted); font-size: 14px; margin: 0 0 14px 0; }
+  .warning {
+    background: var(--danger-bg); border: 1px solid var(--danger); border-radius: 8px;
+    padding: 10px 14px; color: #fecaca; font-size: 13px; font-weight: 600; margin-bottom: 14px;
+  }
+  .wire-list { display: flex; flex-direction: column; gap: 10px; }
+  .wire-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; display: grid; grid-template-columns: 26px 14px 1fr auto;
+    align-items: start; gap: 12px; transition: 0.15s;
+  }
+  .wire-card:hover { border-color: var(--accent); background: #1c2a44; }
+  .wire-card.done { opacity: 0.55; }
+  .wire-card input[type="checkbox"] {
+    width: 18px; height: 18px; margin-top: 2px; cursor: pointer;
+  }
+  .swatch {
+    width: 12px; height: 34px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.25);
+    margin-top: 2px;
+  }
+  .wire-route { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+  .wire-route .arrow { color: var(--accent); margin: 0 6px; }
+  .wire-sub { font-size: 12.5px; color: var(--muted); }
+  .badges { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .badge {
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+    white-space: nowrap;
+  }
+  .b-off { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid #ef4444; }
+  .b-bb { background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid #0284c7; }
+  .b-star { background: rgba(234,179,8,0.18); color: #fde047; border: 1px solid #ca8a04; }
+  .board-wrap { display: flex; flex-direction: column; align-items: center; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+    margin-top: 10px; font-size: 12px; color: var(--muted);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .checklist-box {
+    margin-top: 18px; border-top: 1px solid var(--border); padding-top: 14px;
+  }
+  .checklist-box ol { padding-left: 20px; margin: 8px 0 0 0; font-size: 13.5px; color: #cbd5e1; }
+  .checklist-box li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>cart_pole_v01 — Interactive Breadboard Wiring Guide</h1>
+    <div class="meta">
+      MCU: <strong>ESP32-S3-WROOM-1</strong> (ESP32-S3-DevKitC-1) ·
+      ICD SHA-256: <code>68efec61055a</code> · Auto-generated from <code>spec/icd.yaml</code>
+    </div>
+  </div>
+  <div class="progress-pill" id="progressPill">0 / 0 wires checked</div>
+</header>
+
+<div class="tabs" id="stepTabs"></div>
+
+<main class="layout">
+  <section class="panel board-wrap">
+    <h2>ESP32-S3-DevKitC-1 Physical Pinout</h2>
+    <p class="summary" style="text-align:center;">
+      Hover any wire on the right to spotlight its exact physical header pin.
+    </p>
+    <svg id="boardSvg" width="404" height="630" viewBox="0 0 404 630"></svg>
+    <div class="legend">
+      <span><i style="background:#ef4444"></i>Power</span>
+      <span><i style="background:#f97316"></i>Motor Driver</span>
+      <span><i style="background:#a855f7"></i>SPI Encoders</span>
+      <span><i style="background:#3b82f6"></i>I2C Sensors</span>
+      <span><i style="background:#22c55e"></i>CAN Bus</span>
+      <span><i style="background:#eab308"></i>Safety/Limits</span>
+      <span><i style="background:#334155"></i>Reserved*</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div id="stepContent"></div>
+    <div class="checklist-box">
+      <h2>Safe 5-Step Power-On Bring-Up Checklist</h2>
+      <ol>
+        <li><strong>Power-Off Continuity:</strong> Confirm zero short between 24V &amp; GND and
+          3.3V &amp; GND.</li>
+        <li><strong>USB-Only Logic Test (24V PSU OFF):</strong> Plug USB-C into DevKit, verify
+          3.3V on breadboard rail.</li>
+        <li><strong>I2C &amp; SPI Scan (24V PSU OFF):</strong> Confirm INA226 (<code>0x40</code>),
+          TMP117 (<code>0x48</code>), and AS5048A angles respond when rotated by hand.</li>
+        <li><strong>Current-Limited 24V Bring-Up:</strong> Set bench PSU to
+          <code>24.0V / 0.5A limit</code>; verify idle current &lt; 0.15A and <code>nFAULT</code>
+          HIGH.</li>
+        <li><strong>HITL Dry-Run First:</strong> Keep hand on E-Stop, run
+          <code>uv run factory eval hil -p cart_pole_v01 --dry-run</code> before live
+          motion.</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA = {"product_id": "cart_pole_v01", "version": "0.1.0", "mcu": "ESP32-S3-WROOM-1", "icd_sha": "68efec61055a", "reserved_gpios": [0, 3, 26, 27, 28, 29, 30, 31, 32, 45, 46], "left_pins": [[1, "3V3", null], [2, "3V3", null], [3, "RST", null], [4, "GPIO4", 4], [5, "GPIO5", 5], [6, "GPIO6", 6], [7, "GPIO7", 7], [8, "GPIO15", 15], [9, "GPIO16", 16], [10, "GPIO17", 17], [11, "GPIO18", 18], [12, "GPIO8", 8], [13, "GPIO3*", 3], [14, "GPIO46*", 46], [15, "GPIO9", 9], [16, "GPIO10", 10], [17, "GPIO11", 11], [18, "GPIO12", 12], [19, "GPIO13", 13], [20, "GPIO14", 14], [21, "5V", null], [22, "GND", null]], "right_pins": [[1, "GND", null], [2, "TX (43)", 43], [3, "RX (44)", 44], [4, "GPIO1", 1], [5, "GPIO2", 2], [6, "GPIO42", 42], [7, "GPIO41", 41], [8, "GPIO40", 40], [9, "GPIO39", 39], [10, "GPIO38", 38], [11, "GPIO37", 37], [12, "GPIO36", 36], [13, "GPIO35", 35], [14, "GPIO0*", 0], [15, "GPIO45*", 45], [16, "GPIO48", 48], [17, "GPIO47", 47], [18, "GPIO21", 21], [19, "GPIO20", 20], [20, "GPIO19", 19], [21, "GND", null], [22, "GND", null]], "pin_lookup": {"1": {"signal": "CART_ISENSE_ADC", "step_id": "drv_drv_cart", "group": "driver", "color": "#92400e", "to_pin": "DRV_CART (DRV8316) -> `ISENSE_ADC`"}, "4": {"signal": "CART_PWM_A", "step_id": "drv_drv_cart", "group": "driver", "color": "#eab308", "to_pin": "DRV_CART (DRV8316) -> `PWM_A`"}, "5": {"signal": "CART_PWM_B", "step_id": "drv_drv_cart", "group": "driver", "color": "#22c55e", "to_pin": "DRV_CART (DRV8316) -> `PWM_B`"}, "6": {"signal": "CART_PWM_C", "step_id": "drv_drv_cart", "group": "driver", "color": "#3b82f6", "to_pin": "DRV_CART (DRV8316) -> `PWM_C`"}, "7": {"signal": "CART_DRV_NSLEEP", "step_id": "drv_drv_cart", "group": "driver", "color": "#a855f7", "to_pin": "DRV_CART (DRV8316) -> `DRV_NSLEEP`"}, "8": {"signal": "CART_DRV_NFAULT", "step_id": "drv_drv_cart", "group": "driver", "color": "#cbd5e1", "to_pin": "DRV_CART (DRV8316) -> `DRV_NFAULT`"}, "40": {"signal": "DRV_CART_CS_N", "step_id": "drv_drv_cart", "group": "driver", "color": "#a855f7", "to_pin": "DRV_CART (DRV8316) -> `DRV_CS_N`"}, "35": {"signal": "ENC_SPI_MOSI", "step_id": "spi", "group": "spi", "color": "#22c55e", "to_pin": "Shared SPI `MOSI` row -> all encoders (ENC_CART (AS5048A), ENC_PENDULUM (AS5048A))"}, "36": {"signal": "ENC_SPI_SCK", "step_id": "spi", "group": "spi", "color": "#eab308", "to_pin": "Shared SPI `SCK` row -> all encoders (ENC_CART (AS5048A), ENC_PENDULUM (AS5048A))"}, "37": {"signal": "ENC_SPI_MISO", "step_id": "spi", "group": "spi", "color": "#3b82f6", "to_pin": "Shared SPI `MISO` row -> all encoders (ENC_CART (AS5048A), ENC_PENDULUM (AS5048A))"}, "38": {"signal": "ENC_CART_CS_N", "step_id": "spi", "group": "spi", "color": "#a855f7", "to_pin": "ENC_CART (AS5048A) -> dedicated `CSn` pin"}, "39": {"signal": "ENC_PEND_CS_N", "step_id": "spi", "group": "spi", "color": "#a855f7", "to_pin": "ENC_PENDULUM (AS5048A) -> dedicated `CSn` pin"}, "15": {"signal": "SYS_I2C_SDA", "step_id": "i2c", "group": "i2c", "color": "#3b82f6", "to_pin": "INA226 `SDA` + TMP117 `SDA` (+ 4.7 kOhm pull-up to 3.3V)"}, "16": {"signal": "SYS_I2C_SCL", "step_id": "i2c", "group": "i2c", "color": "#eab308", "to_pin": "INA226 `SCL` + TMP117 `SCL` (+ 4.7 kOhm pull-up to 3.3V)"}, "42": {"signal": "INA226_ALERT_N", "step_id": "i2c", "group": "i2c", "color": "#cbd5e1", "to_pin": "INA226 `ALERT` (+ 10 kOhm pull-up to 3.3V)"}, "17": {"signal": "CAN_TX", "step_id": "can", "group": "can", "color": "#22c55e", "to_pin": "SN65HVD230 `CTX / D`"}, "18": {"signal": "CAN_RX", "step_id": "can", "group": "can", "color": "#cbd5e1", "to_pin": "SN65HVD230 `CRX / R`"}, "9": {"signal": "LIMIT_LEFT_N", "step_id": "safety", "group": "safety", "color": "#92400e", "to_pin": "End-Stop Switch `LIMIT_LEFT_N` -> `OUT` (other side to GND) + 10 kOhm"}, "10": {"signal": "LIMIT_RIGHT_N", "step_id": "safety", "group": "safety", "color": "#92400e", "to_pin": "End-Stop Switch `LIMIT_RIGHT_N` -> `OUT` (other side to GND) + 10 kOhm"}, "14": {"signal": "SAFETY_ENABLE_OUT", "step_id": "safety", "group": "safety", "color": "#f97316", "to_pin": "Driver `nSLEEP` / Hardware Enable Gate"}, "21": {"signal": "ESTOP_SENSE_IN", "step_id": "safety", "group": "safety", "color": "#f97316", "to_pin": "NC E-Stop Switch -> `COM` (other side to GND) + 10 kOhm pull-up to 3.3V"}, "19": {"signal": "USB_D_MINUS", "step_id": "onboard", "group": "onboard", "color": "#64748b", "to_pin": "On-board DevKit feature (USB-C / RGB LED)"}, "20": {"signal": "USB_D_PLUS", "step_id": "onboard", "group": "onboard", "color": "#64748b", "to_pin": "On-board DevKit feature (USB-C / RGB LED)"}, "48": {"signal": "STATUS_LED", "step_id": "onboard", "group": "onboard", "color": "#64748b", "to_pin": "On-board DevKit feature (USB-C / RGB LED)"}}, "color_hex": {"RD": "#ef4444", "BK": "#1e293b", "YE": "#eab308", "GN": "#22c55e", "BU": "#3b82f6", "VT": "#a855f7", "OG": "#f97316", "WH": "#cbd5e1", "BN": "#92400e", "GY": "#64748b", "PK": "#ec4899"}, "color_names": {"RD": "Red", "BK": "Black", "YE": "Yellow", "GN": "Green", "BU": "Blue", "VT": "Violet", "OG": "Orange", "WH": "White", "BN": "Brown", "GY": "Gray", "PK": "Pink"}, "group_colors": {"power": "#ef4444", "driver": "#f97316", "spi": "#a855f7", "i2c": "#3b82f6", "can": "#22c55e", "safety": "#eab308", "onboard": "#64748b"}, "steps": [{"id": "power", "title": "Step 1 \u00b7 Power & Star Ground", "badge": "OFF-BB 24V + 3.3V Rail", "group": "power", "summary": "Wire 24V motor power strictly off-breadboard with 18 AWG wire and Wago/screw terminals. Bring only regulated 5V/3.3V and one star-GND onto the breadboard rails.", "warning": "NEVER connect 24V (4A) or motor phases to breadboard strips \u2014 breadboard contacts are rated <= 0.5-1A.", "wires": [{"id": "pwr_psu_vbus", "from_pin": "Bench PSU (+24V)", "from_loc": "OFF-BREADBOARD", "gpio": null, "signal": "VBUS_24V", "to_pin": "Inline 4A Fuse -> Wago 24V Bus (+ SMBJ24A TVS + 100uF/50V cap)", "gauge": "18 AWG", "zone": "OFF-BREADBOARD", "color": "RD", "note": "Keep 24V completely off the solderless breadboard."}, {"id": "pwr_psu_gnd", "from_pin": "Bench PSU (GND)", "from_loc": "OFF-BREADBOARD", "gpio": null, "signal": "GND_PWR", "to_pin": "Wago Star-GND Bus (common return)", "gauge": "18 AWG", "zone": "OFF-BREADBOARD", "color": "BK", "note": "Central star-ground reference node."}, {"id": "pwr_buck_in", "from_pin": "Wago 24V / Star-GND", "from_loc": "OFF-BREADBOARD", "gpio": null, "signal": "24V -> 5V Buck", "to_pin": "24V->5V Buck Module VIN+ / GND", "gauge": "18 AWG", "zone": "OFF-BREADBOARD", "color": "RD", "note": "Steps 24V down to regulated 5V (1.5A)."}, {"id": "pwr_5v_devkit", "from_pin": "5V Buck VOUT+", "from_loc": "Left J1 \u00b7 Pin 21", "gpio": null, "signal": "5V_IN", "to_pin": "ESP32-S3-DevKitC-1 `5V` pin", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "OG", "note": "Powers DevKit when USB-C is unplugged (optional if USB-powered)."}, {"id": "pwr_star_gnd", "from_pin": "Wago Star-GND", "from_loc": "Left J1 \u00b7 Pin 22", "gpio": null, "signal": "STAR_GND", "to_pin": "Breadboard Blue `(-)` Rail -> DevKit `GND`", "gauge": "18 AWG", "zone": "STAR-GND", "color": "BK", "note": "Single ground link between power zone and logic breadboard."}, {"id": "pwr_3v3_rail", "from_pin": "DevKit `3V3` pin", "from_loc": "Left J1 \u00b7 Pin 1", "gpio": null, "signal": "VLOGIC_3V3", "to_pin": "Breadboard Red `(+)` 3.3V Logic Rail", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "RD", "note": "Supplies 3.3V to all breadboard sensors, CAN, and pull-ups."}, {"id": "pwr_drv_cart", "from_pin": "Wago 24V & Star-GND", "from_loc": "OFF-BREADBOARD", "gpio": null, "signal": "DRV_CART_VM", "to_pin": "DRV_CART (DRV8316) `VM` & `PGND` screw terminals", "gauge": "18 AWG", "zone": "OFF-BREADBOARD", "color": "RD", "note": "High-current motor supply (3.0A limit)."}]}, {"id": "drv_drv_cart", "title": "Step 2 \u00b7 Cart Driver (DRV8316)", "badge": "8 jumpers", "group": "driver", "summary": "Connect 3.3V PWM, fault, sleep, current-sense, and SPI CS logic jumpers from ESP32-S3 to the off-breadboard DRV_CART (DRV8316) breakout. Connect the 3 BLDC motor wires directly to its screw terminals.", "warning": null, "wires": [{"id": "drv_cart_lgnd", "from_pin": "Breadboard GND Rail", "from_loc": "Left J1 \u00b7 Pin 22", "gpio": null, "signal": "LOGIC_GND", "to_pin": "DRV_CART Logic `GND` header pin", "gauge": "22 AWG", "zone": "LOGIC -> OFF-BB", "color": "BK", "note": "Logic reference for 3.3V PWM/SPI signals."}, {"id": "pin_1", "from_pin": "GPIO1", "from_loc": "Right J3 \u00b7 Pin 4", "gpio": 1, "signal": "CART_ISENSE_ADC", "to_pin": "DRV_CART (DRV8316) -> `ISENSE_ADC`", "gauge": "22 AWG", "zone": "LOGIC -> OFF-BB", "color": "BN", "note": "Direction: analog_in \u00b7 Net: NET_CART_ISENSE"}, {"id": "pin_4", "from_pin": "GPIO4", "from_loc": "Left J1 \u00b7 Pin 4", "gpio": 4, "signal": "CART_PWM_A", "to_pin": "DRV_CART (DRV8316) -> `PWM_A`", "gauge": "22 AWG", "zone": "LOGIC -> OFF-BB", "color": "YE", "note": "Direction: out \u00b7 Net: NET_CART_PWM_A"}, {"id": "pin_5", "from_pin": "GPIO5", "from_loc": "Left J1 \u00b7 Pin 5", "gpio": 5, "signal": "CART_PWM_B", "to_pin": "DRV_CART (DRV8316) -> `PWM_B`", "gauge": "22 AWG", "zone": "LOGIC -> OFF-BB", "color": "GN", "note": "Direction: out \u00b7 Net: NET_CART_PWM_B"}, {"id": "pin_6", "from_pin": "GPIO6", "from_loc": "Left J1 \u00b7 Pin 6", "gpio": 6, "signal": "CART_PWM_C", "to_pin": "DRV_CART (DRV8316) -> `PWM_C`", "gauge": "22 AWG", "zone": "LOGIC -> OFF-BB", "color": "BU", "note": "Direction: out \u00b7 Net: NET_CART_PWM_C"}, {"id": "pin_7", "from_pin": "GPIO7", "from_loc": "Left J1 \u00b7 Pin 7", "gpio": 7, "signal": "CART_DRV_NSLEEP", "to_pin": "DRV_CART (DRV8316) -> `DRV_NSLEEP`", "gauge": "22 AWG", "zone": "LOGIC -> OFF-BB", "color": "VT", "note": "Direction: out \u00b7 Net: NET_CART_DRV_NSLEEP"}, {"id": "pin_8", "from_pin": "GPIO8", "from_loc": "Left J1 \u00b7 Pin 12", "gpio": 8, "signal": "CART_DRV_NFAULT", "to_pin": "DRV_CART (DRV8316) -> `DRV_NFAULT`", "gauge": "22 AWG", "zone": "LOGIC -> OFF-BB", "color": "WH", "note": "Direction: in \u00b7 Net: NET_CART_DRV_NFAULT"}, {"id": "pin_40", "from_pin": "GPIO40", "from_loc": "Right J3 \u00b7 Pin 8", "gpio": 40, "signal": "DRV_CART_CS_N", "to_pin": "DRV_CART (DRV8316) -> `DRV_CS_N`", "gauge": "22 AWG", "zone": "LOGIC -> OFF-BB", "color": "VT", "note": "Direction: out \u00b7 Net: NET_DRV_CART_CS_N"}]}, {"id": "spi", "title": "Step 3 \u00b7 SPI Encoders (AS5048A)", "badge": "6 jumpers", "group": "spi", "summary": "Wire shared SCK, MOSI, MISO lines on adjacent Right-header pins (GPIO35\u201337), then run one dedicated violet CS jumper to each AS5048A magnetic encoder breakout.", "warning": null, "wires": [{"id": "spi_pwr", "from_pin": "Breadboard 3.3V & GND Rails", "from_loc": "Left J1 \u00b7 Pin 1 / 22", "gpio": null, "signal": "3.3V / GND", "to_pin": "VDD & GND on every encoder (ENC_CART (AS5048A), ENC_PENDULUM (AS5048A))", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "RD", "note": "3.3V logic power only \u2014 never 5V unless breakout has LDO."}, {"id": "pin_35", "from_pin": "GPIO35", "from_loc": "Right J3 \u00b7 Pin 13", "gpio": 35, "signal": "ENC_SPI_MOSI", "to_pin": "Shared SPI `MOSI` row -> all encoders (ENC_CART (AS5048A), ENC_PENDULUM (AS5048A))", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "GN", "note": "Keep SPI jumper wires <= 15 cm for clean 4 MHz clock edges."}, {"id": "pin_36", "from_pin": "GPIO36", "from_loc": "Right J3 \u00b7 Pin 12", "gpio": 36, "signal": "ENC_SPI_SCK", "to_pin": "Shared SPI `SCK` row -> all encoders (ENC_CART (AS5048A), ENC_PENDULUM (AS5048A))", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "YE", "note": "Keep SPI jumper wires <= 15 cm for clean 4 MHz clock edges."}, {"id": "pin_37", "from_pin": "GPIO37", "from_loc": "Right J3 \u00b7 Pin 11", "gpio": 37, "signal": "ENC_SPI_MISO", "to_pin": "Shared SPI `MISO` row -> all encoders (ENC_CART (AS5048A), ENC_PENDULUM (AS5048A))", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "BU", "note": "Keep SPI jumper wires <= 15 cm for clean 4 MHz clock edges."}, {"id": "pin_38", "from_pin": "GPIO38", "from_loc": "Right J3 \u00b7 Pin 10", "gpio": 38, "signal": "ENC_CART_CS_N", "to_pin": "ENC_CART (AS5048A) -> dedicated `CSn` pin", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "VT", "note": "Unique active-low chip select for enc_cart."}, {"id": "pin_39", "from_pin": "GPIO39", "from_loc": "Right J3 \u00b7 Pin 9", "gpio": 39, "signal": "ENC_PEND_CS_N", "to_pin": "ENC_PENDULUM (AS5048A) -> dedicated `CSn` pin", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "VT", "note": "Unique active-low chip select for enc_pendulum."}]}, {"id": "i2c", "title": "Step 4 \u00b7 I2C Telemetry (INA226 + TMP117)", "badge": "4 jumpers", "group": "i2c", "summary": "Place INA226 (0x40) and TMP117 (0x48) breakouts on the breadboard and wire SDA (GPIO15) + SCL (GPIO16) with 4.7 kOhm pull-ups to 3.3V.", "warning": null, "wires": [{"id": "i2c_pwr", "from_pin": "Breadboard 3.3V & GND Rails", "from_loc": "Left J1 \u00b7 Pin 1 / 22", "gpio": null, "signal": "3.3V / GND", "to_pin": "VCC & GND on INA226 (0x40) and TMP117 (0x48) breakouts", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "RD", "note": "Check A0/A1 address jumpers: INA226=0x40 (GND), TMP117=0x48 (GND)."}, {"id": "pin_15", "from_pin": "GPIO15", "from_loc": "Left J1 \u00b7 Pin 8", "gpio": 15, "signal": "SYS_I2C_SDA", "to_pin": "INA226 `SDA` + TMP117 `SDA` (+ 4.7 kOhm pull-up to 3.3V)", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "BU", "note": "Shared I2C data line (400 kHz)."}, {"id": "pin_16", "from_pin": "GPIO16", "from_loc": "Left J1 \u00b7 Pin 9", "gpio": 16, "signal": "SYS_I2C_SCL", "to_pin": "INA226 `SCL` + TMP117 `SCL` (+ 4.7 kOhm pull-up to 3.3V)", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "YE", "note": "Shared I2C clock line (400 kHz)."}, {"id": "pin_42", "from_pin": "GPIO42", "from_loc": "Right J3 \u00b7 Pin 6", "gpio": 42, "signal": "INA226_ALERT_N", "to_pin": "INA226 `ALERT` (+ 10 kOhm pull-up to 3.3V)", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "WH", "note": "Active-low bus overcurrent/UVLO interrupt."}]}, {"id": "can", "title": "Step 5 \u00b7 CAN Bus (SN65HVD230)", "badge": "3 jumpers", "group": "can", "summary": "Wire TX (GPIO17) and RX (GPIO18) to the 3.3V SN65HVD230 breakout. Twist CAN_H and CAN_L to your USB-CAN adapter with 120 Ohm termination.", "warning": null, "wires": [{"id": "can_pwr", "from_pin": "Breadboard 3.3V & GND Rails", "from_loc": "Left J1 \u00b7 Pin 1 / 22", "gpio": null, "signal": "3.3V / GND", "to_pin": "SN65HVD230 CAN Breakout `VCC` & `GND`", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "RD", "note": "Use a 3.3V CAN transceiver (SN65HVD230), NOT a 5V MCP2551."}, {"id": "pin_17", "from_pin": "GPIO17", "from_loc": "Left J1 \u00b7 Pin 10", "gpio": 17, "signal": "CAN_TX", "to_pin": "SN65HVD230 `CTX / D`", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "GN", "note": "500 kbps CAN 2.0B; connect 120 Ohm resistor across CAN_H / CAN_L."}, {"id": "pin_18", "from_pin": "GPIO18", "from_loc": "Left J1 \u00b7 Pin 11", "gpio": 18, "signal": "CAN_RX", "to_pin": "SN65HVD230 `CRX / R`", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "WH", "note": "500 kbps CAN 2.0B; connect 120 Ohm resistor across CAN_H / CAN_L."}]}, {"id": "safety", "title": "Step 6 \u00b7 E-Stop & Safety Inputs", "badge": "4 jumpers", "group": "safety", "summary": "Wire hardware E-Stop, safety enable output, and any rail end-stop switches. Test every switch with the 24V PSU turned OFF before enabling motion.", "warning": null, "wires": [{"id": "pin_9", "from_pin": "GPIO9", "from_loc": "Left J1 \u00b7 Pin 15", "gpio": 9, "signal": "LIMIT_LEFT_N", "to_pin": "End-Stop Switch `LIMIT_LEFT_N` -> `OUT` (other side to GND) + 10 kOhm", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "BN", "note": "Active-low optical/mechanical end-stop."}, {"id": "pin_10", "from_pin": "GPIO10", "from_loc": "Left J1 \u00b7 Pin 16", "gpio": 10, "signal": "LIMIT_RIGHT_N", "to_pin": "End-Stop Switch `LIMIT_RIGHT_N` -> `OUT` (other side to GND) + 10 kOhm", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "BN", "note": "Active-low optical/mechanical end-stop."}, {"id": "pin_14", "from_pin": "GPIO14", "from_loc": "Left J1 \u00b7 Pin 20", "gpio": 14, "signal": "SAFETY_ENABLE_OUT", "to_pin": "Driver `nSLEEP` / Hardware Enable Gate", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "OG", "note": "Software enable signal AND-gated with hardware E-Stop."}, {"id": "pin_21", "from_pin": "GPIO21", "from_loc": "Right J3 \u00b7 Pin 18", "gpio": 21, "signal": "ESTOP_SENSE_IN", "to_pin": "NC E-Stop Switch -> `COM` (other side to GND) + 10 kOhm pull-up to 3.3V", "gauge": "22 AWG", "zone": "BREADBOARD", "color": "OG", "note": "Normally-closed switch holds pin LOW/HIGH cleanly; breaks on press."}]}]};
+const STORE_KEY = "pf_bb_checked_" + DATA.product_id;
+let checked = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+let activeStepId = DATA.steps[0].id;
+let hoverGpio = null;
+
+function saveChecked() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(checked));
+  updateProgress();
+}
+
+function allWires() {
+  return DATA.steps.flatMap(s => s.wires);
+}
+
+function updateProgress() {
+  const wires = allWires();
+  const done = wires.filter(w => checked[w.id]).length;
+  const pill = document.getElementById("progressPill");
+  pill.textContent = `${done} / ${wires.length} wires checked`;
+}
+
+function renderTabs() {
+  const el = document.getElementById("stepTabs");
+  el.innerHTML = "";
+  const tabs = [...DATA.steps, { id: "all", title: "All Connections", group: "onboard" }];
+  tabs.forEach(st => {
+    const btn = document.createElement("button");
+    btn.className = "tab" + (activeStepId === st.id ? " active" : "");
+    const col = DATA.group_colors[st.group] || "#94a3b8";
+    btn.innerHTML = `<span class="dot" style="background:${col}"></span>${st.title}`;
+    btn.onclick = () => { activeStepId = st.id; renderAll(); };
+    el.appendChild(btn);
+  });
+}
+
+function renderBoard() {
+  const svg = document.getElementById("boardSvg");
+  const activeStep = DATA.steps.find(s => s.id === activeStepId);
+  const activeGpios = new Set(
+    activeStepId === "all"
+      ? Object.keys(DATA.pin_lookup).map(Number)
+      : (activeStep ? activeStep.wires.filter(w => w.gpio !== null).map(w => w.gpio) : [])
+  );
+
+  let out = `
+    <rect x="122" y="14" width="160" height="598" rx="14"
+      fill="#0b1220" stroke="#475569" stroke-width="2"/>
+    <rect x="148" y="24" width="108" height="62" rx="6" fill="#1e293b" stroke="#64748b"/>
+    <text x="202" y="50" text-anchor="middle" fill="#cbd5e1"
+      font-size="11" font-weight="700">2.4 GHz ANTENNA</text>
+    <text x="202" y="68" text-anchor="middle" fill="#94a3b8"
+      font-size="10">ESP32-S3-WROOM-1</text>
+    <rect x="172" y="586" width="60" height="22" rx="4" fill="#334155" stroke="#94a3b8"/>
+    <text x="202" y="601" text-anchor="middle" fill="#e2e8f0"
+      font-size="10" font-weight="700">USB-C</text>
+    <text x="140" y="102" fill="#94a3b8" font-size="10" font-weight="700">J1 (LEFT)</text>
+    <text x="264" y="102" text-anchor="end" fill="#94a3b8"
+      font-size="10" font-weight="700">J3 (RIGHT)</text>
+  `;
+
+  function drawRow(side, idx, label, gpio, y) {
+    const isLeft = side === "L";
+    const pinX = isLeft ? 136 : 268;
+    const isReserved = gpio !== null && DATA.reserved_gpios.includes(gpio);
+    const meta = gpio !== null ? DATA.pin_lookup[gpio] : null;
+    const isActive = gpio !== null && activeGpios.has(gpio);
+    const isHover = hoverGpio !== null && gpio === hoverGpio;
+    const isPowerLabel = label === "3V3" || label === "5V" || label === "GND";
+
+    let fill = "#1e293b";
+    let stroke = "#475569";
+    let opacity = 1.0;
+
+    if (isPowerLabel) {
+      fill = label === "GND" ? "#0f172a" : "#7f1d1d";
+      stroke = label === "GND" ? "#94a3b8" : "#ef4444";
+    } else if (isReserved) {
+      fill = "#1e293b"; stroke = "#334155"; opacity = 0.45;
+    } else if (meta) {
+      fill = DATA.group_colors[meta.group] || "#38bdf8";
+      stroke = "#f8fafc";
+      opacity = (activeStepId === "all" || isActive) ? 1.0 : 0.25;
+    } else {
+      opacity = 0.35;
+    }
+
+    if (isHover) {
+      opacity = 1.0;
+      stroke = "#ffffff";
+    }
+
+    const r = isHover ? 7.5 : 5.5;
+    const lblX = isLeft ? 114 : 290;
+    const anchor = isLeft ? "end" : "start";
+    const tagText = meta ? `${label} · ${meta.signal}` : label;
+    const textFill = isHover ? "#ffffff" : (isActive || isPowerLabel ? "#f8fafc" : "#64748b");
+    const fontW = (isHover || isActive) ? "700" : "400";
+
+    out += `<g opacity="${opacity}">`;
+    if (isHover) {
+      const rx = isLeft ? 2 : 284;
+      out += `<rect x="${rx}" y="${y - 10}" width="118" height="20" rx="4" `
+        + `fill="rgba(56,189,248,0.22)" stroke="#38bdf8"/>`;
+    }
+    const sw = isHover ? 2.5 : 1.4;
+    const idxAnchor = isLeft ? "start" : "end";
+    const idxX = isLeft ? 148 : 256;
+    out += `<circle cx="${pinX}" cy="${y}" r="${r}" `
+      + `fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+    out += `<text x="${idxX}" y="${y + 3.5}" text-anchor="${idxAnchor}" `
+      + `fill="#94a3b8" font-size="9.5">${idx}</text>`;
+    out += `<text x="${lblX}" y="${y + 3.5}" text-anchor="${anchor}" `
+      + `fill="${textFill}" font-size="10.5" font-weight="${fontW}">`
+      + `${tagText.slice(0, 21)}</text>`;
+    out += `</g>`;
+  }
+
+  DATA.left_pins.forEach((p, i) => drawRow("L", p[0], p[1], p[2], 118 + i * 21.5));
+  DATA.right_pins.forEach((p, i) => drawRow("R", p[0], p[1], p[2], 118 + i * 21.5));
+  svg.innerHTML = out;
+}
+
+function renderStepContent() {
+  const container = document.getElementById("stepContent");
+  const stepsToShow = activeStepId === "all"
+    ? DATA.steps
+    : DATA.steps.filter(s => s.id === activeStepId);
+  container.innerHTML = "";
+
+  stepsToShow.forEach(st => {
+    const sec = document.createElement("div");
+    sec.style.marginBottom = "20px";
+    sec.innerHTML = `
+      <h2>${st.title} <span class="badge b-bb" style="margin-left:8px;">${st.badge}</span></h2>
+      <p class="summary">${st.summary}</p>
+      ${st.warning ? `<div class="warning">⚠ ${st.warning}</div>` : ""}
+      <div class="wire-list"></div>
+    `;
+    const list = sec.querySelector(".wire-list");
+    st.wires.forEach(w => {
+      const card = document.createElement("div");
+      card.className = "wire-card" + (checked[w.id] ? " done" : "");
+      const hex = DATA.color_hex[w.color] || "#94a3b8";
+      const cname = DATA.color_names[w.color] || w.color;
+      const zClass = w.zone.includes("OFF")
+        ? "b-off"
+        : (w.zone.includes("STAR") ? "b-star" : "b-bb");
+      card.innerHTML = `
+        <input type="checkbox" ${checked[w.id] ? "checked" : ""} />
+        <div class="swatch" style="background:${hex}" title="${cname} (${w.color})"></div>
+        <div>
+          <div class="wire-route">
+            <span>${w.from_pin}</span>
+            <span class="arrow">→</span>
+            <span>${w.to_pin}</span>
+          </div>
+          <div class="wire-sub">
+            <strong>${w.from_loc}</strong> · Signal: <code>${w.signal}</code> ·
+            Wire: <strong>${cname} (${w.gauge})</strong> · ${w.note}
+          </div>
+        </div>
+        <div class="badges">
+          <span class="badge ${zClass}">${w.zone}</span>
+          <span class="badge"
+            style="background:#0f172a;border:1px solid #334155;color:#cbd5e1;">
+            ${w.gauge}
+          </span>
+        </div>
+      `;
+      const cb = card.querySelector("input");
+      cb.onchange = () => {
+        checked[w.id] = cb.checked;
+        card.className = "wire-card" + (cb.checked ? " done" : "");
+        saveChecked();
+      };
+      card.onmouseenter = () => {
+        if (w.gpio !== null) { hoverGpio = w.gpio; renderBoard(); }
+      };
+      card.onmouseleave = () => {
+        if (hoverGpio !== null) { hoverGpio = null; renderBoard(); }
+      };
+      list.appendChild(card);
+    });
+    container.appendChild(sec);
+  });
+}
+
+function renderAll() {
+  renderTabs();
+  renderBoard();
+  renderStepContent();
+  updateProgress();
+}
+
+renderAll();
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from factory.ecad_checks.breadboard_builder import build_breadboard_artifacts
 from factory.ecad_checks.verify import (
     diff_netlist_against_icd,
     verify_bom_derating,
@@ -67,3 +68,29 @@ def test_r03_underrated_24v_component_fails_derating_check(tmp_path: Path) -> No
     assert any(
         i.category == "voltage_derating_violation" and "C_BULK1" in i.message for i in issues
     )
+
+
+def test_breadboard_guide_and_wireviz_yaml_cover_all_icd_pins() -> None:
+    """Verify breadboard guide & WireViz YAML cover 100% of ICD pins for both products."""
+    import yaml
+
+    for pid in ("pan_tilt_v01", "cart_pole_v01"):
+        p_root = resolve_product(REPO_ROOT, pid).product_root
+        icd, _, s1_issues = load_and_validate_icd(p_root / "spec/icd.yaml", repo_root=p_root)
+        assert s1_issues == []
+
+        res = build_breadboard_artifacts(p_root, compile_wireviz=False)
+        guide_text = res.guide_md.read_text(encoding="utf-8")
+        viewer_html = res.viewer_html.read_text(encoding="utf-8")
+        assert "OFF-BREADBOARD" in guide_text
+        assert "ESP32-S3-DevKitC-1" in viewer_html
+        assert "renderBoard()" in viewer_html
+        for pin in icd.electrical_architecture.pin_assignments.pins:
+            assert f"GPIO{pin.gpio}" in guide_text
+            assert pin.signal in guide_text
+            assert pin.signal in viewer_html
+
+        wv_data = yaml.safe_load(res.wireviz_yml.read_text(encoding="utf-8"))
+        assert "U_DEVKIT" in wv_data["connectors"]
+        assert "X_PSU_24V" in wv_data["connectors"]
+        assert len(wv_data["connections"]) >= 4

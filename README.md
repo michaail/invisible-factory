@@ -182,7 +182,21 @@ uv run uvicorn cloud.app.main:app --host 127.0.0.1 --port 8000 --reload
 
 Interactive OpenAPI docs are available at **http://127.0.0.1:8000/docs** (`/api/v1/telemetry/protobuf`, `/api/v1/command`, `/ws/telemetry`, `/ws/control`).
 
-### 5. Local HIL Dry-Run & HITL-Gated Manufacturing Release
+### 5. Generate Breadboard & Bench Prototyping Wiring Guides (No Custom PCB Required)
+
+To test electronics on a solderless breadboard + off-the-shelf breakout modules before fabricating a custom PCB, generate the ICD-synced Markdown wiring guide and visual WireViz breakout diagram:
+
+```bash
+uv run factory ecad build-breadboard -p cart_pole_v01 --open
+uv run factory ecad build-breadboard -p pan_tilt_v01 --open
+```
+
+Outputs per product:
+- `products/<id>/artifacts/ecad/breadboard_viewer.html` — interactive offline browser guide with a physical `ESP32-S3-DevKitC-1` Left/Right pinout diagram, step-by-step subsystem tabs, hover-to-highlight pin spotlight, and checkable wire list.
+- `products/<id>/artifacts/ecad/breadboard_guide.md` — step-by-step Markdown guide grouped by subsystem with exact physical DevKit header pin locations, COTS breakout BOM, and 5-step smoke-test checklist.
+- `products/<id>/ecad/harnesses/<id>_breadboard.yml` — machine-verifiable WireViz YAML checked for AWG ampacity in Stage 4.
+
+### 6. Local HIL Dry-Run & HITL-Gated Manufacturing Release
 
 ```bash
 # Deterministic mock-CAN HIL safety check (no bench hardware required)
@@ -196,7 +210,7 @@ uv run factory eval hil -p cart_pole_v01 --dry-run
 uv run factory ecad release -p pan_tilt_v01 --human-approved --approver "Your Name"
 ```
 
-### 6. Connect Scoped Authoring Plane MCP Servers (Optional, for AI Coding Agents)
+### 7. Connect Scoped Authoring Plane MCP Servers (Optional, for AI Coding Agents)
 
 The repository provides two read-only-by-default stdio MCP servers (`<= 40` tools per role) in `infra/mcp/`:
 - `infra/mcp/build123d_mcp.py` — inspect ICD parameters, `mass_properties.json`, STEP validity/bounding boxes, and pairwise interferences.

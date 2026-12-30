@@ -11,6 +11,7 @@ from rich.console import Console
 from rich.table import Table
 
 from factory import __version__
+from factory.ecad_checks.breadboard_builder import build_breadboard_artifacts
 from factory.ecad_checks.release import export_manufacturing_release
 from factory.ecad_checks.sch_builder import build_kicad_schematic
 from factory.ecad_checks.verify import verify_stage4_ecad
@@ -417,6 +418,34 @@ def ecad_build_sch(
         f"[green]KiCad schematic generated ({ctx.product_id}):[/green] "
         f"{out_path.relative_to(ctx.product_root)}"
     )
+
+
+@ecad_app.command("build-breadboard")
+def ecad_build_breadboard(
+    product: Annotated[
+        str | None, typer.Option("-p", "--product", help="Target product ID under products/.")
+    ] = None,
+    open_browser: Annotated[
+        bool,
+        typer.Option("--open", help="Open the interactive HTML wiring viewer in your browser."),
+    ] = False,
+    repo_root: Annotated[Path | None, typer.Option("--root", help="Repository root path")] = None,
+) -> None:
+    """Generate interactive HTML bench wiring viewer, Markdown guide & WireViz YAML."""
+    ctx = _ctx(repo_root, product)
+    res = build_breadboard_artifacts(ctx.product_root, compile_wireviz=True)
+    console.print(
+        f"[green]Breadboard guide generated ({ctx.product_id}):[/green]\n"
+        f"  - {res.viewer_html.relative_to(ctx.product_root)} (interactive browser viewer)\n"
+        f"  - {res.guide_md.relative_to(ctx.product_root)}\n"
+        f"  - {res.wireviz_yml.relative_to(ctx.product_root)}"
+    )
+    if res.compiled_svg is not None:
+        console.print(f"  - {res.compiled_svg.relative_to(ctx.product_root)} (WireViz compiled)")
+    if open_browser:
+        import webbrowser
+
+        webbrowser.open(res.viewer_html.as_uri())
 
 
 @ecad_app.command("release")

@@ -26,6 +26,7 @@ from typing import Any
 
 import yaml
 
+from factory.ecad_checks.breadboard_builder import build_breadboard_artifacts
 from factory.ecad_checks.sch_builder import build_kicad_schematic
 from factory.ecad_checks.verify import verify_stage4_ecad
 from factory.icd.compiler import compile_stage1
@@ -375,9 +376,10 @@ def run_product_iteration(
             }
             all_passed = all_passed and s3_ok
 
-        # Stage 4: regenerate KiCad schematic & verify semantic ECAD
+        # Stage 4: regenerate KiCad schematic, breadboard guide & verify semantic ECAD
         if s1_ok and 4 in diff.impacted_stages:
             build_kicad_schematic(product_root)
+            build_breadboard_artifacts(product_root, compile_wireviz=True)
             _, s4_issues = verify_stage4_ecad(product_root, run_kicad_cli=True)
             s4_ok = len(s4_issues) == 0
             stage_results[4] = {
