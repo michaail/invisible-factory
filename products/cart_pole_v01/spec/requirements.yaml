@@ -1,0 +1,83 @@
+apiVersion: cpf.requirements/v0.1
+kind: RequirementsSpec
+product_id: cart_pole_v01
+icd_ref: spec/icd.yaml
+
+requirements:
+  - id: REQ-MECH-01
+    stage: 2_mcad_sync_and_geometry_check
+    description: "Total dry mass within 2.40 kg budget"
+    metric: total_dry_mass_kg
+    operator: "<="
+    threshold: 2.40
+    unit: kg
+  - id: REQ-SIM-01
+    stage: 3_kinematics_dynamics_and_fea
+    description: "100% reachability across cart & balance envelope with zero collisions"
+    metric: reachability_pct
+    operator: "=="
+    threshold: 100.0
+    unit: "%"
+  - id: REQ-SIM-02
+    stage: 3_kinematics_dynamics_and_fea
+    description: "Cart force utilization <= 70% under nominal duty cycle"
+    metric: max_torque_utilization_pct
+    operator: "<="
+    threshold: 70.0
+    unit: "%"
+  - id: REQ-FEA-01
+    stage: 3_kinematics_dynamics_and_fea
+    description: "Cart carriage structural safety factor >= 2.0 under peak 28 N shock"
+    metric: min_fea_safety_factor
+    operator: ">="
+    threshold: 2.0
+    unit: ratio
+  - id: REQ-SIL-01
+    stage: 6_sil_and_hil_eval_suite
+    description: "Upright stabilization from 8 deg initial lean settles within 1.5 s"
+    metric: settling_time_ms
+    operator: "<="
+    threshold: 1500.0
+    unit: ms
+
+eval_scenarios:
+  nominal:
+    - id: EVAL-NOM-01
+      name: "Upright Stabilization from 8 deg Lean"
+      description: "LQR balances inverted pendulum from +8 deg initial lean to < 0.5 deg within 1.5 s."
+      verifies: [REQ-SIL-01, REQ-SIM-02]
+    - id: EVAL-NOM-02
+      name: "Balanced Cart Position Step (0 -> +70 mm)"
+      description: "Cart translates +70 mm along linear rail while keeping inverted pendulum upright."
+      verifies: [REQ-SIL-01, REQ-SIM-02]
+    - id: EVAL-NOM-03
+      name: "Lateral Impulse Disturbance Recovery"
+      description: "Recover upright balance after a +0.6 rad/s angular velocity kick without hitting stops."
+      verifies: [REQ-SIL-01, REQ-MECH-01]
+  fault_injection:
+    - id: EVAL-FLT-01
+      name: "Cart Overcurrent / Belt Jam"
+      expected_fault_code: FAULT_CART_OVERCURRENT
+      max_response_ms: 20.0
+      description: "Inject 3.6 A motor phase current; verify driver disables <= 20 ms."
+    - id: EVAL-FLT-02
+      name: "Encoder SPI CRC Dropout"
+      expected_fault_code: FAULT_ENCODER_DROPOUT
+      max_response_ms: 10.0
+      description: "Inject 3 SPI CRC errors on AS5048A bus; verify safe disable <= 10 ms."
+    - id: EVAL-FLT-03
+      name: "24 V Bus Brownout"
+      expected_fault_code: FAULT_BUS_BROWNOUT
+      max_response_ms: 15.0
+      description: "Drop VBUS_24V to 19.5 V; verify UVLO interlock trips <= 15 ms."
+    - id: EVAL-FLT-04
+      name: "CAN Heartbeat Timeout"
+      expected_fault_code: FAULT_CAN_HEARTBEAT_TIMEOUT
+      max_response_ms: 260.0
+      description: "Drop CAN heartbeat > 250 ms; verify safe drive disable."
+    - id: EVAL-FLT-05
+      name: "+20% Bob Overload & +20% Friction Randomization"
+      expected_fault_code: FAULT_NONE
+      max_response_ms: 1500.0
+      description: "Stabilize inverted pendulum with 0.24 kg bob (+20%) and +20% damping/friction."
+

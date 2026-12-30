@@ -16,6 +16,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 
 from factory.icd.validator import compute_sha256, load_and_validate_icd
+from factory.workspace import discover_products, resolve_product
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 MAX_TOOLS_CAP = 40
@@ -31,32 +32,32 @@ def _safe_repo_path(rel_path: str) -> Path:
 
 
 @mcp.tool()
-def ping_build123d() -> dict[str, Any]:
-    """Check build123d availability, canonical SI units, and active ICD metadata."""
-    icd_path = REPO_ROOT / "spec/icd.yaml"
-    icd, _req, issues = load_and_validate_icd(icd_path, repo_root=REPO_ROOT)
+def ping_build123d(product_id: str | None = None) -> dict[str, Any]:
+    """Check build123d availability, canonical SI units, and active product ICD metadata."""
+    ctx = resolve_product(REPO_ROOT, product_id)
+    icd, _req, issues = load_and_validate_icd(ctx.icd_path, repo_root=ctx.product_root)
     b3d_spec = importlib.util.find_spec("build123d")
     return {
         "server": "physical-factory-build123d",
         "mode": "read_only_inspect",
         "build123d_installed": b3d_spec is not None,
+        "available_products": discover_products(REPO_ROOT),
         "canonical_units": icd.canonical_units.model_dump(),
         "product_id": icd.product_metadata.id,
         "mcad_ownership_mode": icd.product_metadata.mcad_ownership_mode,
-        "icd_sha256": compute_sha256(icd_path),
+        "icd_sha256": compute_sha256(ctx.icd_path),
         "icd_issue_count": len(issues),
     }
 
 
 @mcp.tool()
-def list_mcad_modules() -> dict[str, list[str]]:
-    """List parametric build123d scripts, read-only COTS vendor STEP files, and MCAD exports."""
-    mcad_dir = REPO_ROOT / "mcad"
-    artifacts_dir = REPO_ROOT / "artifacts/mcad"
+def list_mcad_modules(product_id: str | None = None) -> dict[str, list[str]]:
+    """List parametric build123d scripts, COTS vendor STEP files, and MCAD exports."""
+    ctx = resolve_product(REPO_ROOT, product_id)
+    mcad_dir = ctx.mcad_dir
+    artifacts_dir = ctx.artifacts_dir / "mcad"
     scripts = sorted(
-        str(p.relative_to(REPO_ROOT))
-        for p in mcad_dir.rglob("*.py")
-        if p.is_file()
+        str(p.relative_to(REPO_ROOT)) for p in mcad_dir.rglob("*.py") if p.is_file()
     )
     vendor_steps = sorted(
         str(p.relative_to(REPO_ROOT))
@@ -76,23 +77,25 @@ def list_mcad_modules() -> dict[str, list[str]]:
 
 
 @mcp.tool()
-def get_icd_mechanical_params() -> dict[str, Any]:
+def get_icd_mechanical_params(product_id: str | None = None) -> dict[str, Any]:
     """Return canonical SI CAD parameters (mm, kg, deg) from artifacts/params/icd_params.json."""
-    params_path = REPO_ROOT / "artifacts/params/icd_params.json"
+    ctx = resolve_product(REPO_ROOT, product_id)
+    params_path = ctx.artifacts_dir / "params/icd_params.json"
     if not params_path.is_file():
         return {
             "status": "missing",
-            "hint": "Run `uv run factory compile` to generate artifacts/params/icd_params.json",
+            "hint": f"Run `uv run factory compile -p {ctx.product_id}`",
         }
     data: dict[str, Any] = json.loads(params_path.read_text(encoding="utf-8"))
     return data
 
 
 @mcp.tool()
-def inspect_mass_properties() -> dict[str, Any]:
+def inspect_mass_properties(product_id: str | None = None) -> dict[str, Any]:
     """Read artifacts/mcad/mass_properties.json and check freshness against spec/icd.yaml."""
-    mp_path = REPO_ROOT / "artifacts/mcad/mass_properties.json"
-    current_sha = compute_sha256(REPO_ROOT / "spec/icd.yaml")
+    ctx = resolve_product(REPO_ROOT, product_id)
+    mp_path = ctx.artifacts_dir / "mcad/mass_properties.json"
+    current_sha = compute_sha256(ctx.icd_path)
     if not mp_path.is_file():
         return {
             "status": "not_generated_yet",

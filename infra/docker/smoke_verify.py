@@ -33,9 +33,9 @@ def _run(cmd: list[str], *, cwd: Path | None = None, allow_rc: tuple[int, ...] =
 
 
 def check_stage1_and_pytest() -> None:
-    _run(["factory", "verify", "--stage", "1"], cwd=REPO_ROOT)
+    _run(["factory", "verify", "--all", "--stage", "1"], cwd=REPO_ROOT)
     _run(["pytest", "tests/test_stage1_icd.py"], cwd=REPO_ROOT)
-    print("[PASS] Stage 1 ICD check & pytest suite")
+    print("[PASS] Stage 1 multi-product ICD check & pytest suite")
 
 
 def check_build123d() -> None:

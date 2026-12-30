@@ -1,0 +1,65 @@
+/* AUTO-GENERATED FROM spec/icd.yaml — DO NOT EDIT MANUALLY.
+ * Product: pan_tilt_v01 v0.1.0
+ * Canonical SI Units: mm, kg, deg, Nm, N, V, A, Hz
+ * Source ICD SHA-256: 47884ae46a9bd08d5f5669e1cb4120c389fa260df6942269092d94b7a9e30644
+ */
+#pragma once
+
+#include <stdint.h>
+
+#define ICD_DEGREES_OF_FREEDOM (2U)
+#define ICD_CONTROL_LOOP_HZ (1000.0f)
+#define ICD_TELEMETRY_PUBLISH_HZ (50.0f)
+#define ICD_CAN_HEARTBEAT_TIMEOUT_MS (250.0f)
+
+/* --- Joint Motion & Effort Limits --- */
+#define JOINT_PAN_MIN_DEG (-170.000f)
+#define JOINT_PAN_MAX_DEG (170.000f)
+#define JOINT_PAN_SOFT_MARGIN_DEG (5.000f)
+#define JOINT_PAN_MAX_VEL_DEG_S (180.000f)
+#define JOINT_PAN_MAX_ACCEL_DEG_S2 (360.000f)
+#define JOINT_PAN_CONT_TORQUE_NM (0.7650f)
+#define JOINT_PAN_PEAK_TORQUE_NM (1.5300f)
+#define JOINT_PAN_GEAR_RATIO (5.000f)
+#define JOINT_PAN_ENCODER_BITS (14U)
+#define JOINT_TILT_MIN_DEG (-45.000f)
+#define JOINT_TILT_MAX_DEG (90.000f)
+#define JOINT_TILT_SOFT_MARGIN_DEG (5.000f)
+#define JOINT_TILT_MAX_VEL_DEG_S (150.000f)
+#define JOINT_TILT_MAX_ACCEL_DEG_S2 (300.000f)
+#define JOINT_TILT_CONT_TORQUE_NM (0.7650f)
+#define JOINT_TILT_PEAK_TORQUE_NM (1.5300f)
+#define JOINT_TILT_GEAR_RATIO (5.000f)
+#define JOINT_TILT_ENCODER_BITS (14U)
+
+/* --- Power Rail Thresholds (V, A) --- */
+#define RAIL_VBUS_24V_NOMINAL_V (24.000f)
+#define RAIL_VBUS_24V_MIN_V (21.600f)
+#define RAIL_VBUS_24V_MAX_V (26.400f)
+#define RAIL_VBUS_24V_MAX_CURRENT_A (4.000f)
+#define RAIL_VAUX_5V_NOMINAL_V (5.000f)
+#define RAIL_VAUX_5V_MIN_V (4.750f)
+#define RAIL_VAUX_5V_MAX_V (5.250f)
+#define RAIL_VAUX_5V_MAX_CURRENT_A (1.500f)
+#define RAIL_VLOGIC_3V3_NOMINAL_V (3.300f)
+#define RAIL_VLOGIC_3V3_MIN_V (3.150f)
+#define RAIL_VLOGIC_3V3_MAX_V (3.450f)
+#define RAIL_VLOGIC_3V3_MAX_CURRENT_A (1.000f)
+
+/* --- Actuator Driver Limits (A, Hz) --- */
+#define DRIVER_DRV_PAN_CURRENT_LIMIT_A (2.500f)
+#define DRIVER_DRV_PAN_PWM_FREQ_HZ (25000UL)
+#define DRIVER_DRV_TILT_CURRENT_LIMIT_A (2.500f)
+#define DRIVER_DRV_TILT_PWM_FREQ_HZ (25000UL)
+
+/* --- Canonical Fault Codes (synced with spec/contracts/telemetry.proto) --- */
+typedef enum {
+    ICD_FAULT_NONE = 0,
+    ICD_FAULT_JOINT_JAM_OVERCURRENT = 1,
+    ICD_FAULT_ENCODER_DROPOUT = 2,
+    ICD_FAULT_BUS_BROWNOUT = 3,
+    ICD_FAULT_CAN_HEARTBEAT_TIMEOUT = 4,
+    ICD_FAULT_THERMAL_LIMIT = 5,
+    ICD_FAULT_SOFT_LIMIT_EXCEEDED = 6,
+    ICD_FAULT_HARDWARE_ESTOP = 7,
+} icd_fault_code_t;

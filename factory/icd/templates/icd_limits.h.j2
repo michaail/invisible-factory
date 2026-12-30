@@ -12,9 +12,10 @@
 #define ICD_TELEMETRY_PUBLISH_HZ ({{ "%.1f" | format(icd.software_contracts.telemetry_publish_hz) }}f)
 #define ICD_CAN_HEARTBEAT_TIMEOUT_MS ({{ "%.1f" | format(icd.software_contracts.can_heartbeat_timeout_ms) }}f)
 
-/* --- Joint Motion & Torque Limits --- */
+/* --- Joint Motion & Effort Limits --- */
 {% for joint in icd.kinematic_chain.joints -%}
 {% set lim = icd.kinematic_chain.motion_limits[joint.id] -%}
+{% if joint.type == "revolute" -%}
 #define JOINT_{{ joint.id | upper }}_MIN_DEG ({{ "%.3f" | format(lim.min_deg) }}f)
 #define JOINT_{{ joint.id | upper }}_MAX_DEG ({{ "%.3f" | format(lim.max_deg) }}f)
 #define JOINT_{{ joint.id | upper }}_SOFT_MARGIN_DEG ({{ "%.3f" | format(lim.soft_margin_deg) }}f)
@@ -22,6 +23,15 @@
 #define JOINT_{{ joint.id | upper }}_MAX_ACCEL_DEG_S2 ({{ "%.3f" | format(joint.max_accel_deg_s2) }}f)
 #define JOINT_{{ joint.id | upper }}_CONT_TORQUE_NM ({{ "%.4f" | format(joint.joint_continuous_torque_nm) }}f)
 #define JOINT_{{ joint.id | upper }}_PEAK_TORQUE_NM ({{ "%.4f" | format(joint.joint_peak_torque_nm) }}f)
+{% else -%}
+#define JOINT_{{ joint.id | upper }}_MIN_MM ({{ "%.3f" | format(lim.min_mm) }}f)
+#define JOINT_{{ joint.id | upper }}_MAX_MM ({{ "%.3f" | format(lim.max_mm) }}f)
+#define JOINT_{{ joint.id | upper }}_SOFT_MARGIN_MM ({{ "%.3f" | format(lim.soft_margin_mm) }}f)
+#define JOINT_{{ joint.id | upper }}_MAX_VEL_MM_S ({{ "%.3f" | format(joint.max_velocity_mm_s) }}f)
+#define JOINT_{{ joint.id | upper }}_MAX_ACCEL_MM_S2 ({{ "%.3f" | format(joint.max_accel_mm_s2) }}f)
+#define JOINT_{{ joint.id | upper }}_CONT_FORCE_N ({{ "%.4f" | format(joint.joint_continuous_force_n) }}f)
+#define JOINT_{{ joint.id | upper }}_PEAK_FORCE_N ({{ "%.4f" | format(joint.joint_peak_force_n) }}f)
+{% endif -%}
 #define JOINT_{{ joint.id | upper }}_GEAR_RATIO ({{ "%.3f" | format(joint.gear_ratio) }}f)
 #define JOINT_{{ joint.id | upper }}_ENCODER_BITS ({{ joint.encoder_resolution_bits }}U)
 {% endfor %}

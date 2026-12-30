@@ -1,0 +1,114 @@
+# WireViz Harness Definition for cart_pole_v01 (Stage 4 ECAD)
+# Canonical SI Units: gauge in AWG, length in m, ampacity verified against VBUS_24V (4 A) & drv_cart (3 A)
+
+connectors:
+  J_PSU_IN:
+    type: XT30-M
+    pincount: 2
+    pinlabels: [VBUS_24V, GND]
+    notes: "24 V DC 4 A bench power input"
+  J_PCB_MAIN:
+    type: Molex Micro-Fit 3.0
+    pincount: 6
+    pinlabels: [VBUS_24V, GND, CAN_H, CAN_L, ESTOP_N, GND_SIG]
+    notes: "Controller PCB power, CAN0 and E-Stop header"
+  J_HOST_CAN:
+    type: JST-GH 4-pin
+    pincount: 4
+    pinlabels: [CAN_H, CAN_L, ESTOP_N, GND]
+    notes: "Host telemetry CAN0 500 kbps and hardware E-Stop loop"
+  J_DRV_CART:
+    type: JST-XH 3-pin
+    pincount: 3
+    pinlabels: [PHASE_A, PHASE_B, PHASE_C]
+    notes: "DRV8316 3-phase belt motor output"
+  M_CART:
+    type: BLDC Cart Drive Motor
+    pincount: 3
+    pinlabels: [U, V, W]
+    notes: "24 V belt-drive BLDC actuator (3.0 A limit)"
+  J_SPI_BUS:
+    type: JST-GH 7-pin
+    pincount: 7
+    pinlabels: [VLOGIC_3V3, GND, SPI_SCK, SPI_MOSI, SPI_MISO, ENC_CART_CS_N, ENC_PEND_CS_N]
+    notes: "Controller PCB SPI2 encoder bus"
+  U_ENC_CART:
+    type: AS5048A Cart Encoder
+    pincount: 6
+    pinlabels: [VDD, GND, CLK, MOSI, MISO, CSN]
+    notes: "14-bit magnetic encoder on drive pulley shaft"
+  U_ENC_PEND:
+    type: AS5048A Pendulum Encoder
+    pincount: 6
+    pinlabels: [VDD, GND, CLK, MOSI, MISO, CSN]
+    notes: "14-bit magnetic encoder on cart pendulum pivot (flex drag chain)"
+  J_LIMITS:
+    type: JST-GH 4-pin
+    pincount: 4
+    pinlabels: [LIMIT_LEFT_N, LIMIT_RIGHT_N, GND_L, GND_R]
+    notes: "Dual optical rail end-stop switches"
+  SW_ENDSTOPS:
+    type: Rail End-Stop Pair
+    pincount: 4
+    pinlabels: [LEFT_OUT, RIGHT_OUT, GND_L, GND_R]
+    notes: "Left and right linear travel limit switches"
+
+cables:
+  W_PWR_24V:
+    gauge: 18 AWG
+    length: 0.35
+    color_code: DIN
+    wirecount: 2
+    colors: [RD, BK]
+    notes: "Main 24 V 4 A supply (18 AWG rated 10 A)"
+  W_CAN_ESTOP:
+    gauge: 24 AWG
+    length: 0.60
+    wirecount: 4
+    colors: [YE, GN, OG, BK]
+    notes: "Twisted CAN0 pair and hardware E-Stop loop"
+  W_MOTOR_CART:
+    gauge: 18 AWG
+    length: 0.30
+    wirecount: 3
+    colors: [RD, WH, BK]
+    notes: "Cart BLDC 3-phase power cable (3 A peak, 18 AWG)"
+  W_ENC_CART:
+    gauge: 26 AWG
+    length: 0.25
+    wirecount: 6
+    colors: [RD, BK, YE, GN, BU, VT]
+    notes: "Fixed SPI cable to cart pulley encoder"
+  W_ENC_PEND:
+    gauge: 26 AWG
+    length: 0.55
+    wirecount: 6
+    colors: [RD, BK, YE, GN, BU, WH]
+    notes: "High-flex silicone cable in drag chain to cart pendulum encoder"
+  W_LIMIT_SW:
+    gauge: 26 AWG
+    length: 0.50
+    wirecount: 4
+    colors: [OG, BN, BK, GY]
+    notes: "Left and right rail limit switch harness"
+
+connections:
+  - - J_PSU_IN: [1-2]
+    - W_PWR_24V: [1-2]
+    - J_PCB_MAIN: [1-2]
+  - - J_PCB_MAIN: [3-6]
+    - W_CAN_ESTOP: [1-4]
+    - J_HOST_CAN: [1-4]
+  - - J_DRV_CART: [1-3]
+    - W_MOTOR_CART: [1-3]
+    - M_CART: [1-3]
+  - - J_SPI_BUS: [1-6]
+    - W_ENC_CART: [1-6]
+    - U_ENC_CART: [1-6]
+  - - J_SPI_BUS: [1, 2, 3, 4, 5, 7]
+    - W_ENC_PEND: [1-6]
+    - U_ENC_PEND: [1-6]
+  - - J_LIMITS: [1-4]
+    - W_LIMIT_SW: [1-4]
+    - SW_ENDSTOPS: [1-4]
+

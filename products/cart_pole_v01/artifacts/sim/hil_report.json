@@ -1,0 +1,22 @@
+{
+  "all_passed": true,
+  "checks": {
+    "hil_estop_gate": {
+      "fault": "FAULT_HARDWARE_ESTOP",
+      "passed": true
+    },
+    "hil_nominal_lqr_loopback": {
+      "cart_force_n": 11.3446,
+      "passed": true
+    },
+    "hil_psu_brownout_trip": {
+      "fault": "FAULT_BUS_BROWNOUT",
+      "passed": true
+    }
+  },
+  "human_approved_hil": false,
+  "mode": "dry_run_mock_can",
+  "product_id": "cart_pole_v01",
+  "schema_version": "cpf.hil_report/v0.2",
+  "source_icd_sha256": "68efec61055a20ce77b2590d7c59f3aff35f55eab4cabb5d9624ae09b40556d3"
+}

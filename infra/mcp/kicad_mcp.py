@@ -16,6 +16,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 
 from factory.icd.validator import load_and_validate_icd
+from factory.workspace import resolve_product
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 MAX_TOOLS_CAP = 40
@@ -90,11 +91,12 @@ def ping_kicad_session() -> dict[str, Any]:
 
 
 @mcp.tool()
-def list_ecad_assets() -> dict[str, list[str]]:
+def list_ecad_assets(product_id: str | None = None) -> dict[str, list[str]]:
     """List KiCad project files, WireViz harness YAMLs, and exported ECAD artifacts."""
-    kicad_dir = REPO_ROOT / "ecad/kicad"
-    harness_dir = REPO_ROOT / "ecad/harnesses"
-    artifacts_dir = REPO_ROOT / "artifacts/ecad"
+    ctx = resolve_product(REPO_ROOT, product_id)
+    kicad_dir = ctx.kicad_dir
+    harness_dir = ctx.harnesses_dir
+    artifacts_dir = ctx.artifacts_dir / "ecad"
     return {
         "kicad_files": sorted(
             str(p.relative_to(REPO_ROOT))
@@ -115,12 +117,13 @@ def list_ecad_assets() -> dict[str, list[str]]:
 
 
 @mcp.tool()
-def get_icd_electrical_contract() -> dict[str, Any]:
+def get_icd_electrical_contract(product_id: str | None = None) -> dict[str, Any]:
     """Return spec/icd.yaml electrical rails, buses, drivers, pins, and derating policy."""
+    ctx = resolve_product(REPO_ROOT, product_id)
     icd, _req, issues = load_and_validate_icd(
-        REPO_ROOT / "spec/icd.yaml",
-        REPO_ROOT / "spec/requirements.yaml",
-        repo_root=REPO_ROOT,
+        ctx.icd_path,
+        ctx.requirements_path,
+        repo_root=ctx.product_root,
     )
     return {
         "product_id": icd.product_metadata.id,
@@ -181,9 +184,10 @@ def list_live_footprints(limit: int = 50) -> dict[str, Any]:
 
 
 @mcp.tool()
-def diff_live_nets_against_icd() -> dict[str, Any]:
+def diff_live_nets_against_icd(product_id: str | None = None) -> dict[str, Any]:
     """Compare live KiCad PCB net names against canonical net names declared in spec/icd.yaml."""
-    icd, _req, _issues = load_and_validate_icd(REPO_ROOT / "spec/icd.yaml", repo_root=REPO_ROOT)
+    ctx = resolve_product(REPO_ROOT, product_id)
+    icd, _req, _issues = load_and_validate_icd(ctx.icd_path, repo_root=ctx.product_root)
     expected_nets = {p.net_name for p in icd.electrical_architecture.pin_assignments.pins}
 
     client, err = _connect_kicad_readonly()

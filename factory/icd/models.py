@@ -1,13 +1,14 @@
-"""Pydantic v2 schema models for spec/icd.yaml and spec/requirements.yaml.
+"""Generalized Pydantic v2 schema models for multi-product spec/icd.yaml & spec/iterations.yaml.
 
 Strictly enforces context/foundation/factory-spec.yaml invariants:
-- Required ICD sections (`icd_contract.required_sections`)
+- All 6 required ICD sections (`icd_contract.required_sections`)
 - Canonical SI units (`mm`, `kg`, `deg`, `Nm`, `N`, `V`, `A`, `Hz`)
+- Supports revolute, prismatic, actuated, and passive/underactuated kinematic chains.
 """
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -36,6 +37,7 @@ class ProductMetadata(StrictModel):
     mcad_ownership_mode: Literal[
         "build123d_master", "fusion_master", "hybrid_skeleton"
     ] = "build123d_master"
+    topology: str = Field(default="generic_mechanism")
 
 
 class Vector3MM(StrictModel):
@@ -61,13 +63,11 @@ class KeepOutZone(StrictModel):
     restricted_domains: list[str] = Field(min_length=1)
 
 
-class LinkParameters(StrictModel):
-    base_to_pan_shoulder_mm: float = Field(gt=0)
-    pan_to_tilt_axis_offset_mm: float = Field(gt=0)
-    tilt_axis_to_payload_com_mm: float = Field(gt=0)
-    base_wall_thickness_mm: float = Field(gt=0)
-    yoke_wall_thickness_mm: float = Field(gt=0)
-    tilt_bracket_thickness_mm: float = Field(gt=0)
+class LinkParameters(BaseModel):
+    """Product-specific canonical-mm link dimensions (extensible across product topologies)."""
+
+    model_config = ConfigDict(extra="allow")
+
     pcb_outline_mm: Vector3MM
     collision_hull_prefix: str = "COL_"
     joint_frame_prefix: str = "JNT_"
@@ -89,38 +89,91 @@ class JointSpec(StrictModel):
     child_link: str
     axis: tuple[float, float, float]
     origin_mm: tuple[float, float, float]
-    gear_ratio: float = Field(gt=0)
-    drivetrain_efficiency: float = Field(gt=0, le=1.0)
-    motor_continuous_torque_nm: float = Field(gt=0)
-    motor_peak_torque_nm: float = Field(gt=0)
-    joint_continuous_torque_nm: float = Field(gt=0)
-    joint_peak_torque_nm: float = Field(gt=0)
-    max_velocity_deg_s: float = Field(gt=0)
-    max_accel_deg_s2: float = Field(gt=0)
-    encoder_resolution_bits: int = Field(ge=8, le=24)
-    estimated_damping_nm_s_rad: float = Field(ge=0)
-    estimated_friction_nm: float = Field(ge=0)
-
-
-class JointMotionLimit(StrictModel):
-    min_deg: float
-    max_deg: float
-    soft_margin_deg: float = Field(ge=0)
+    actuated: bool = True
+    gear_ratio: float = Field(default=1.0, gt=0)
+    drivetrain_efficiency: float = Field(default=0.85, gt=0, le=1.0)
+    # Revolute ratings (Nm, deg/s) or Prismatic ratings (N, mm/s)
+    motor_continuous_torque_nm: float = Field(default=0.0, ge=0)
+    motor_peak_torque_nm: float = Field(default=0.0, ge=0)
+    joint_continuous_torque_nm: float = Field(default=0.0, ge=0)
+    joint_peak_torque_nm: float = Field(default=0.0, ge=0)
+    joint_continuous_force_n: float = Field(default=0.0, ge=0)
+    joint_peak_force_n: float = Field(default=0.0, ge=0)
+    max_velocity_deg_s: float = Field(default=0.0, ge=0)
+    max_accel_deg_s2: float = Field(default=0.0, ge=0)
+    max_velocity_mm_s: float = Field(default=0.0, ge=0)
+    max_accel_mm_s2: float = Field(default=0.0, ge=0)
+    encoder_resolution_bits: int = Field(default=14, ge=8, le=24)
+    estimated_damping_nm_s_rad: float = Field(default=0.01, ge=0)
+    estimated_friction_nm: float = Field(default=0.01, ge=0)
+    estimated_damping_n_s_m: float = Field(default=0.0, ge=0)
+    estimated_friction_n: float = Field(default=0.0, ge=0)
 
     @model_validator(mode="after")
-    def _check_bounds(self) -> JointMotionLimit:
-        if self.min_deg >= self.max_deg:
-            raise ValueError(f"min_deg ({self.min_deg}) must be < max_deg ({self.max_deg})")
-        if (self.max_deg - self.min_deg) <= 2.0 * self.soft_margin_deg:
-            raise ValueError("soft_margin_deg leaves no usable motion range")
+    def _check_effort_ratings(self) -> JointSpec:
+        if self.actuated:
+            if self.type == "revolute" and self.joint_peak_torque_nm <= 0:
+                raise ValueError(
+                    f"Actuated revolute joint '{self.id}' requires joint_peak_torque_nm > 0"
+                )
+            if self.type == "prismatic" and self.joint_peak_force_n <= 0:
+                raise ValueError(
+                    f"Actuated prismatic joint '{self.id}' requires joint_peak_force_n > 0"
+                )
         return self
 
 
-class TargetWorkspace(StrictModel):
-    pan_sweep_deg: tuple[float, float]
-    tilt_sweep_deg: tuple[float, float]
+class JointMotionLimit(StrictModel):
+    min_deg: float | None = None
+    max_deg: float | None = None
+    soft_margin_deg: float = Field(default=0.0, ge=0)
+    min_mm: float | None = None
+    max_mm: float | None = None
+    soft_margin_mm: float = Field(default=0.0, ge=0)
+
+    @model_validator(mode="after")
+    def _check_bounds(self) -> JointMotionLimit:
+        has_deg = self.min_deg is not None and self.max_deg is not None
+        has_mm = self.min_mm is not None and self.max_mm is not None
+        if not has_deg and not has_mm:
+            raise ValueError(
+                "JointMotionLimit must define either (min_deg, max_deg) or (min_mm, max_mm)"
+            )
+        if has_deg:
+            assert self.min_deg is not None and self.max_deg is not None
+            if self.min_deg >= self.max_deg:
+                raise ValueError(f"min_deg ({self.min_deg}) must be < max_deg ({self.max_deg})")
+            if (self.max_deg - self.min_deg) <= 2.0 * self.soft_margin_deg:
+                raise ValueError("soft_margin_deg leaves no usable motion range")
+        if has_mm:
+            assert self.min_mm is not None and self.max_mm is not None
+            if self.min_mm >= self.max_mm:
+                raise ValueError(f"min_mm ({self.min_mm}) must be < max_mm ({self.max_mm})")
+            if (self.max_mm - self.min_mm) <= 2.0 * self.soft_margin_mm:
+                raise ValueError("soft_margin_mm leaves no usable stroke range")
+        return self
+
+
+class TargetWorkspace(BaseModel):
+    """Generic workspace specification supporting arbitrary N-DOF joint sweeps."""
+
+    model_config = ConfigDict(extra="allow")
+
+    joint_sweeps: dict[str, tuple[float, float]] = Field(default_factory=dict)
+    pan_sweep_deg: tuple[float, float] | None = None
+    tilt_sweep_deg: tuple[float, float] | None = None
     sample_grid_points: int = Field(ge=1)
     allow_self_collision: bool = False
+
+    def resolved_sweeps(self) -> dict[str, tuple[float, float]]:
+        if self.joint_sweeps:
+            return dict(self.joint_sweeps)
+        sweeps: dict[str, tuple[float, float]] = {}
+        if self.pan_sweep_deg is not None:
+            sweeps["pan"] = self.pan_sweep_deg
+        if self.tilt_sweep_deg is not None:
+            sweeps["tilt"] = self.tilt_sweep_deg
+        return sweeps
 
 
 class PayloadProfile(StrictModel):
@@ -129,6 +182,7 @@ class PayloadProfile(StrictModel):
     overload_mass_kg: float = Field(gt=0)
     com_offset_mm: tuple[float, float, float]
     bounding_box_mm: tuple[float, float, float]
+    attached_link: str | None = None
 
     @model_validator(mode="after")
     def _check_overload(self) -> PayloadProfile:
@@ -159,9 +213,14 @@ class KinematicChain(StrictModel):
         joint_ids = [j.id for j in self.joints]
         if len(set(joint_ids)) != len(joint_ids):
             raise ValueError("Duplicate joint IDs detected in kinematic_chain.joints")
-        for jid in joint_ids:
-            if jid not in self.motion_limits:
-                raise ValueError(f"Missing motion_limits entry for joint '{jid}'")
+        for j in self.joints:
+            if j.id not in self.motion_limits:
+                raise ValueError(f"Missing motion_limits entry for joint '{j.id}'")
+            lim = self.motion_limits[j.id]
+            if j.type == "revolute" and (lim.min_deg is None or lim.max_deg is None):
+                raise ValueError(f"Revolute joint '{j.id}' requires min_deg/max_deg limits")
+            if j.type == "prismatic" and (lim.min_mm is None or lim.max_mm is None):
+                raise ValueError(f"Prismatic joint '{j.id}' requires min_mm/max_mm limits")
         return self
 
 
@@ -366,3 +425,28 @@ class RequirementsDocument(StrictModel):
     icd_ref: str
     requirements: list[RequirementEntry] = Field(min_length=1)
     eval_scenarios: EvalScenarios
+
+
+# --- Spec & Human-Input Iteration Ledger (`spec/iterations.yaml`, P3-D03) ---
+
+
+class IterationRecord(StrictModel):
+    iteration_id: str
+    timestamp_utc: str
+    author: str
+    human_input_note: str
+    base_icd_sha256: str
+    new_icd_sha256: str
+    changed_sections: list[str] = Field(default_factory=list)
+    triggered_hitl_gates: list[str] = Field(default_factory=list)
+    human_approvals: list[str] = Field(default_factory=list)
+    metrics_before: dict[str, Any] = Field(default_factory=dict)
+    metrics_after: dict[str, Any] = Field(default_factory=dict)
+    all_stages_passed: bool = False
+
+
+class IterationLedger(StrictModel):
+    apiVersion: Literal["cpf.iterations/v0.3"] = "cpf.iterations/v0.3"
+    kind: Literal["ProductIterationLedger"] = "ProductIterationLedger"
+    product_id: str
+    iterations: list[IterationRecord] = Field(default_factory=list)

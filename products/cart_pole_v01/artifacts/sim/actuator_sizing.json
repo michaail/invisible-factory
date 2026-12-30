@@ -1,0 +1,39 @@
+{
+  "joints": {
+    "cart": {
+      "actuated": true,
+      "peak_effort": 0.5723,
+      "peak_utilization_pct": 2.04,
+      "rated_continuous": 16.0,
+      "rated_peak": 28.0,
+      "rms_effort": 0.2953,
+      "rms_utilization_pct": 1.85,
+      "type": "prismatic",
+      "unit": "N"
+    },
+    "pendulum": {
+      "actuated": false,
+      "peak_passive_reaction": 0.1907,
+      "type": "revolute",
+      "unit": "Nm"
+    }
+  },
+  "max_torque_utilization_pct": 2.04,
+  "mjcf_file": "artifacts/sim/robot.mjcf",
+  "power_estimate": {
+    "peak_electrical_w": 4.164,
+    "peak_mechanical_w": 0.104,
+    "peak_vbus_current_a": 0.173,
+    "power_budget_w": 96.0
+  },
+  "product_id": "cart_pole_v01",
+  "render_png": "artifacts/sim/cart_pole_v01_render.png",
+  "schema_version": "cpf.actuator_sizing/v0.2",
+  "source_icd_sha256": "68efec61055a20ce77b2590d7c59f3aff35f55eab4cabb5d9624ae09b40556d3",
+  "workspace_check": {
+    "collisions": [],
+    "grid_points_tested": 121,
+    "reachability_pct": 100.0,
+    "self_collision_count": 0
+  }
+}

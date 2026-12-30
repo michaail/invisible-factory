@@ -1,0 +1,63 @@
+/* AUTO-GENERATED FROM spec/icd.yaml — DO NOT EDIT MANUALLY.
+ * Product: cart_pole_v01 v0.1.0
+ * Canonical SI Units: mm, kg, deg, Nm, N, V, A, Hz
+ * Source ICD SHA-256: 68efec61055a20ce77b2590d7c59f3aff35f55eab4cabb5d9624ae09b40556d3
+ */
+#pragma once
+
+#include <stdint.h>
+
+#define ICD_DEGREES_OF_FREEDOM (2U)
+#define ICD_CONTROL_LOOP_HZ (1000.0f)
+#define ICD_TELEMETRY_PUBLISH_HZ (50.0f)
+#define ICD_CAN_HEARTBEAT_TIMEOUT_MS (250.0f)
+
+/* --- Joint Motion & Effort Limits --- */
+#define JOINT_CART_MIN_MM (-190.000f)
+#define JOINT_CART_MAX_MM (190.000f)
+#define JOINT_CART_SOFT_MARGIN_MM (15.000f)
+#define JOINT_CART_MAX_VEL_MM_S (1200.000f)
+#define JOINT_CART_MAX_ACCEL_MM_S2 (6000.000f)
+#define JOINT_CART_CONT_FORCE_N (16.0000f)
+#define JOINT_CART_PEAK_FORCE_N (28.0000f)
+#define JOINT_CART_GEAR_RATIO (1.000f)
+#define JOINT_CART_ENCODER_BITS (14U)
+#define JOINT_PENDULUM_MIN_DEG (-180.000f)
+#define JOINT_PENDULUM_MAX_DEG (180.000f)
+#define JOINT_PENDULUM_SOFT_MARGIN_DEG (5.000f)
+#define JOINT_PENDULUM_MAX_VEL_DEG_S (600.000f)
+#define JOINT_PENDULUM_MAX_ACCEL_DEG_S2 (2400.000f)
+#define JOINT_PENDULUM_CONT_TORQUE_NM (0.0100f)
+#define JOINT_PENDULUM_PEAK_TORQUE_NM (0.0100f)
+#define JOINT_PENDULUM_GEAR_RATIO (1.000f)
+#define JOINT_PENDULUM_ENCODER_BITS (14U)
+
+/* --- Power Rail Thresholds (V, A) --- */
+#define RAIL_VBUS_24V_NOMINAL_V (24.000f)
+#define RAIL_VBUS_24V_MIN_V (21.600f)
+#define RAIL_VBUS_24V_MAX_V (26.400f)
+#define RAIL_VBUS_24V_MAX_CURRENT_A (4.000f)
+#define RAIL_VAUX_5V_NOMINAL_V (5.000f)
+#define RAIL_VAUX_5V_MIN_V (4.750f)
+#define RAIL_VAUX_5V_MAX_V (5.250f)
+#define RAIL_VAUX_5V_MAX_CURRENT_A (1.500f)
+#define RAIL_VLOGIC_3V3_NOMINAL_V (3.300f)
+#define RAIL_VLOGIC_3V3_MIN_V (3.150f)
+#define RAIL_VLOGIC_3V3_MAX_V (3.450f)
+#define RAIL_VLOGIC_3V3_MAX_CURRENT_A (1.000f)
+
+/* --- Actuator Driver Limits (A, Hz) --- */
+#define DRIVER_DRV_CART_CURRENT_LIMIT_A (3.000f)
+#define DRIVER_DRV_CART_PWM_FREQ_HZ (25000UL)
+
+/* --- Canonical Fault Codes (synced with spec/contracts/telemetry.proto) --- */
+typedef enum {
+    ICD_FAULT_NONE = 0,
+    ICD_FAULT_CART_OVERCURRENT = 1,
+    ICD_FAULT_ENCODER_DROPOUT = 2,
+    ICD_FAULT_BUS_BROWNOUT = 3,
+    ICD_FAULT_CAN_HEARTBEAT_TIMEOUT = 4,
+    ICD_FAULT_THERMAL_LIMIT = 5,
+    ICD_FAULT_RAIL_LIMIT_TRIPPED = 6,
+    ICD_FAULT_HARDWARE_ESTOP = 7,
+} icd_fault_code_t;

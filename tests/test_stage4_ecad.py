@@ -10,20 +10,22 @@ from factory.ecad_checks.verify import (
     verify_stage4_ecad,
 )
 from factory.icd.validator import load_and_validate_icd
+from factory.workspace import resolve_product
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+PAN_TILT = resolve_product(REPO_ROOT, "pan_tilt_v01").product_root
 
 
 def test_stage4_ecad_baseline_passes() -> None:
-    summary, issues = verify_stage4_ecad(repo_root=REPO_ROOT, run_kicad_cli=False)
+    summary, issues = verify_stage4_ecad(repo_root=PAN_TILT, run_kicad_cli=False)
     assert issues == []
     assert summary["verified_icd_pins"] == 29
 
 
 def test_r03_swapped_pin_fails_semantic_netlist_check(tmp_path: Path) -> None:
     """R-03 Verification: swapping two pins in netlist.xml MUST fail Stage 4 even if ERC passes."""
-    icd, _req, _ = load_and_validate_icd(REPO_ROOT / "spec/icd.yaml", repo_root=REPO_ROOT)
-    xml_text = (REPO_ROOT / "artifacts/ecad/netlist.xml").read_text(encoding="utf-8")
+    icd, _req, _ = load_and_validate_icd(PAN_TILT / "spec/icd.yaml", repo_root=PAN_TILT)
+    xml_text = (PAN_TILT / "artifacts/ecad/netlist.xml").read_text(encoding="utf-8")
     # Swap CAN_TX (GPIO17) and CAN_RX (GPIO18)
     swapped = (
         xml_text.replace('pin="GPIO17"', 'pin="TMP_SWAP"')
@@ -42,8 +44,8 @@ def test_r03_underrated_24v_component_fails_derating_check(tmp_path: Path) -> No
     """R-03 Verification: a 25 V capacitor on the 24 V rail MUST fail >= 30% voltage derating."""
     import csv
 
-    icd, _req, _ = load_and_validate_icd(REPO_ROOT / "spec/icd.yaml", repo_root=REPO_ROOT)
-    with (REPO_ROOT / "artifacts/ecad/bom.csv").open("r", encoding="utf-8", newline="") as fh:
+    icd, _req, _ = load_and_validate_icd(PAN_TILT / "spec/icd.yaml", repo_root=PAN_TILT)
+    with (PAN_TILT / "artifacts/ecad/bom.csv").open("r", encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh)
         fieldnames = list(reader.fieldnames or [])
         rows = list(reader)

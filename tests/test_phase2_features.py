@@ -9,22 +9,24 @@ from typing import Any
 import pytest
 
 from cloud.twin.mcap_logger import PanTiltMcapRecorder, write_step_response_svg
-from evals.hil.hil_runner import HilBenchConfig, HilSafetyApprovalError, run_hil_bench_suite
 from factory.ecad_checks.release import ApprovalRequiredError, export_manufacturing_release
+from factory.hil.hil_runner import HilBenchConfig, HilSafetyApprovalError, run_hil_bench_suite
 from factory.sim.calibrate import calibrate_joint_friction_damping
+from factory.workspace import resolve_product
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+PAN_TILT = resolve_product(REPO_ROOT, "pan_tilt_v01").product_root
 
 
 def test_hil_runner_blocks_live_motion_without_human_approval() -> None:
     cfg = HilBenchConfig(dry_run=False, human_approved_hil=False)
     with pytest.raises(HilSafetyApprovalError):
-        run_hil_bench_suite(REPO_ROOT, cfg)
+        run_hil_bench_suite(PAN_TILT, cfg)
 
 
 def test_hil_runner_dry_run_mock_can_passes() -> None:
     cfg = HilBenchConfig(dry_run=True, human_approved_hil=False)
-    report = run_hil_bench_suite(REPO_ROOT, cfg)
+    report = run_hil_bench_suite(PAN_TILT, cfg)
     assert report["all_passed"] is True
     assert report["checks"]["hil_estop_gate"]["passed"] is True
     assert report["checks"]["hil_nominal_can_loopback"]["passed"] is True
@@ -34,7 +36,7 @@ def test_hil_runner_dry_run_mock_can_passes() -> None:
 def test_manufacturing_release_blocks_without_human_approval(tmp_path: Path) -> None:
     with pytest.raises(ApprovalRequiredError):
         export_manufacturing_release(
-            REPO_ROOT,
+            PAN_TILT,
             human_approved=False,
             approver="",
             out_dir=tmp_path / "rel",
@@ -43,7 +45,7 @@ def test_manufacturing_release_blocks_without_human_approval(tmp_path: Path) -> 
 
 def test_manufacturing_release_succeeds_when_human_approved(tmp_path: Path) -> None:
     manifest = export_manufacturing_release(
-        REPO_ROOT,
+        PAN_TILT,
         human_approved=True,
         approver="Test Engineer",
         out_dir=tmp_path / "rel",

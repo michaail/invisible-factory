@@ -1,0 +1,23 @@
+apiVersion: cpf.iterations/v0.3
+kind: ProductIterationLedger
+product_id: cart_pole_v01
+iterations:
+  - iteration_id: ITER-0001
+    timestamp_utc: "2026-12-29T01:15:00Z"
+    author: "physical-factory-phase3"
+    human_input_note: "Initial onboarding of cart_pole_v01 (self-balancing inverted pendulum on linear slider) across Stages 1-6"
+    base_icd_sha256: "68efec61055a20ce77b2590d7c59f3aff35f55eab4cabb5d9624ae09b40556d3"
+    new_icd_sha256: "68efec61055a20ce77b2590d7c59f3aff35f55eab4cabb5d9624ae09b40556d3"
+    changed_sections: []
+    triggered_hitl_gates: []
+    human_approvals: []
+    metrics_before: {}
+    metrics_after:
+      dry_mass_kg: 1.607
+      mass_budget_kg: 2.40
+      reachability_pct: 100.0
+      max_effort_utilization_pct: 2.0
+      fea_safety_factor: 3431.87
+      sil_passed: 8
+      sil_total: 8
+    all_stages_passed: true

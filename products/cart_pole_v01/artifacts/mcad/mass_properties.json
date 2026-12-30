@@ -1,0 +1,219 @@
+{
+  "assembly_bbox_mm": {
+    "max": [
+      260.0,
+      54.0,
+      302.0
+    ],
+    "min": [
+      -278.0,
+      -44.0,
+      0.0
+    ],
+    "size": {
+      "x": 538.0,
+      "y": 98.0,
+      "z": 302.0
+    }
+  },
+  "assembly_step": "cart_pole_assembly.step",
+  "canonical_units": {
+    "angle": "deg",
+    "inertia": "kg*m^2",
+    "length": "mm",
+    "mass": "kg"
+  },
+  "collision_hulls": {
+    "base": "COL_base.stl",
+    "cart": "COL_cart.stl",
+    "pendulum": "COL_pendulum.stl"
+  },
+  "electronics_and_fasteners_allowance_kg": 0.12,
+  "envelope_budget_mm": {
+    "x": 560.0,
+    "y": 150.0,
+    "z": 380.0
+  },
+  "fea_targets": [
+    {
+      "load_n": 28.0,
+      "part": "cart_carriage"
+    }
+  ],
+  "interferences": [],
+  "joint_frames": {
+    "JNT_cart_x": {
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "child_link": "cart",
+      "joint_id": "cart",
+      "origin_mm": [
+        0.0,
+        0.0,
+        58.0
+      ],
+      "parent_link": "base"
+    },
+    "JNT_pendulum_y": {
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "child_link": "pendulum",
+      "joint_id": "pendulum",
+      "origin_mm": [
+        0.0,
+        50.0,
+        80.0
+      ],
+      "parent_link": "cart"
+    }
+  },
+  "mass_budget_kg": 2.4,
+  "mcad_ownership_mode": "build123d_master",
+  "mcad_source_sha256": "928d3bb15a7156450cb56558a06da3ec7bd83dcba24dd1637e96b3d0e6677b90",
+  "parts": [
+    {
+      "bbox_max_mm": [
+        260.0,
+        44.0,
+        68.0
+      ],
+      "bbox_min_mm": [
+        -260.0,
+        -44.0,
+        0.0
+      ],
+      "center_of_mass_mm": [
+        -0.0,
+        0.37,
+        25.8511
+      ],
+      "density_kg_m3": 1270.0,
+      "inertia_com_kg_m2": {
+        "ixx": 0.000833415,
+        "ixy": -0.0,
+        "ixz": -0.0,
+        "iyy": 0.031303903,
+        "iyz": 1.445e-06,
+        "izz": 0.031434277
+      },
+      "is_valid_watertight": true,
+      "link_name": "base",
+      "mass_kg": 0.997213,
+      "material": "PETG_GF",
+      "name": "rail_base",
+      "surface_area_mm2": 221579.3225,
+      "volume_mm3": 785207.1813
+    },
+    {
+      "bbox_max_mm": [
+        -261.0,
+        21.0,
+        73.0
+      ],
+      "bbox_min_mm": [
+        -278.0,
+        -21.0,
+        31.0
+      ],
+      "center_of_mass_mm": [
+        -269.5,
+        -0.0,
+        52.0
+      ],
+      "density_kg_m3": 4200.0,
+      "inertia_com_kg_m2": {
+        "ixx": 2.1783e-05,
+        "ixy": 0.0,
+        "ixz": -0.0,
+        "iyy": 1.3188e-05,
+        "iyz": -0.0,
+        "izz": 1.3188e-05
+      },
+      "is_valid_watertight": true,
+      "link_name": "base",
+      "mass_kg": 0.095332,
+      "material": "BLDC_COTS_EQ",
+      "name": "motor_cart",
+      "surface_area_mm2": 5340.7075,
+      "volume_mm3": 22698.0069
+    },
+    {
+      "bbox_max_mm": [
+        36.0,
+        44.0,
+        96.0
+      ],
+      "bbox_min_mm": [
+        -36.0,
+        -34.0,
+        50.0
+      ],
+      "center_of_mass_mm": [
+        -0.0,
+        1.5439,
+        77.8922
+      ],
+      "density_kg_m3": 2700.0,
+      "inertia_com_kg_m2": {
+        "ixx": 0.000249615,
+        "ixy": -0.0,
+        "ixz": 0.0,
+        "iyy": 0.000242997,
+        "iyz": -1.085e-06,
+        "izz": 0.000367997
+      },
+      "is_valid_watertight": true,
+      "link_name": "cart",
+      "mass_kg": 0.333433,
+      "material": "Al_6061_T6",
+      "name": "cart_carriage",
+      "surface_area_mm2": 31379.2598,
+      "volume_mm3": 123493.8597
+    },
+    {
+      "bbox_max_mm": [
+        12.0,
+        54.0,
+        302.0
+      ],
+      "bbox_min_mm": [
+        -12.0,
+        46.0,
+        69.0
+      ],
+      "center_of_mass_mm": [
+        0.0,
+        50.0,
+        187.1339
+      ],
+      "density_kg_m3": 2700.0,
+      "inertia_com_kg_m2": {
+        "ixx": 0.000327586,
+        "ixy": -0.0,
+        "ixz": 0.0,
+        "iyy": 0.000328734,
+        "iyz": -0.0,
+        "izz": 1.804e-06
+      },
+      "is_valid_watertight": true,
+      "link_name": "pendulum",
+      "mass_kg": 0.061503,
+      "material": "Al_6061_T6",
+      "name": "pendulum_rod",
+      "surface_area_mm2": 11695.3588,
+      "volume_mm3": 22779.0156
+    }
+  ],
+  "product_id": "cart_pole_v01",
+  "product_version": "0.1.0",
+  "schema_version": "cpf.mass_properties/v0.1",
+  "source_icd_sha256": "68efec61055a20ce77b2590d7c59f3aff35f55eab4cabb5d9624ae09b40556d3",
+  "structural_and_motors_mass_kg": 1.487481,
+  "total_dry_mass_kg": 1.607481
+}

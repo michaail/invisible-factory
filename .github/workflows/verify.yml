@@ -31,10 +31,10 @@ jobs:
 
       - name: Run Stage 1 + static & unit test fast gates
         run: |
-          uv run --no-sync factory verify --stage 1
-          uv run --no-sync factory compile --check-diff --require-proto
+          uv run --no-sync factory products
+          uv run --no-sync factory verify --all --stage 1
           uv run --no-sync pytest tests/
-          uv run --no-sync ruff check factory mcad cloud evals infra tests
+          uv run --no-sync ruff check factory cloud infra products tests
           uv run --no-sync mypy factory tests
 
   full-verification-plane:
@@ -64,11 +64,11 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Run full Stages 1–6 Verification Plane & SiL Evals
+      - name: Run full Stages 1–6 Verification Plane & SiL Evals (All Products)
         run: |
           docker run --rm --platform linux/amd64 \
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace \
             -e PYTHONPATH=/workspace \
             physical-factory-verify:ci \
-            bash -c "factory verify && pytest -v tests/ evals/sil/"
+            bash -c "factory verify --all && pytest -v tests/"

@@ -78,16 +78,17 @@ packages = ["factory"]
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-extend-exclude = ["cloud/generated"]
+extend-exclude = ["cloud/generated", "products/*/artifacts/cloud"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
 "mcad/**/*.py" = ["SIM117"]
+"products/*/mcad/**/*.py" = ["SIM117"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "evals"]
+testpaths = ["tests"]
 addopts = "-q"
 
 [tool.mypy]
@@ -102,6 +103,7 @@ module = [
     "fastapi.*",
     "foxglove.*",
     "gmsh.*",
+    "google.protobuf.*",
     "grpc_tools.*",
     "mcap.*",
     "mcap_protobuf.*",

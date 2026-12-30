@@ -1,0 +1,57 @@
+// Canonical Protobuf telemetry & command contract for `cart_pole_v01`.
+// Wire tags mirror `telemetry_wire.c` for deterministic C11 <-> Python round-trip.
+
+syntax = "proto3";
+
+package cart_pole.v1;
+
+enum ControlMode {
+  CONTROL_MODE_DISABLED = 0;
+  CONTROL_MODE_LQR_BALANCE = 1;
+  CONTROL_MODE_HOME = 2;
+  CONTROL_MODE_FAULT_SAFE = 3;
+}
+
+enum FaultCode {
+  FAULT_NONE = 0;
+  FAULT_CART_OVERCURRENT = 1;
+  FAULT_ENCODER_DROPOUT = 2;
+  FAULT_BUS_BROWNOUT = 3;
+  FAULT_CAN_HEARTBEAT_TIMEOUT = 4;
+  FAULT_THERMAL_LIMIT = 5;
+  FAULT_RAIL_LIMIT_TRIPPED = 6;
+  FAULT_HARDWARE_ESTOP = 7;
+}
+
+message AxisState {
+  float position = 1;          // mm (cart) or deg (pendulum)
+  float velocity = 2;          // mm/s (cart) or deg/s (pendulum)
+  float effort = 3;            // N (cart) or Nm (pendulum)
+  float phase_current_a = 4;   // A
+  uint32 encoder_raw_counts = 5;
+}
+
+message TelemetryFrame {
+  uint64 timestamp_us = 1;
+  uint32 sequence_id = 2;
+  ControlMode mode = 3;
+  AxisState cart = 4;
+  AxisState pendulum = 5;
+  float bus_voltage_v = 6;
+  float bus_current_a = 7;
+  float pcb_temp_c = 8;
+  FaultCode active_fault = 9;
+  bool safety_enabled = 10;
+}
+
+message CommandFrame {
+  uint64 timestamp_us = 1;
+  uint32 sequence_id = 2;
+  ControlMode mode = 3;
+  float cart_target_mm = 4;
+  float pendulum_target_deg = 5;
+  float max_force_limit_n = 6;
+  bool clear_latched_faults = 7;
+  bool heartbeat_ack = 8;
+}
+

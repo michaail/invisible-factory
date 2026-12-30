@@ -1,13 +1,8 @@
-# Binary CAD, mesh, and firmware snapshot artifacts tracked via Git-LFS
-# Ref: context/foundation/factory-spec.yaml (invariants.source_control)
-artifacts/mcad/*.step filter=lfs diff=lfs merge=lfs -text
-artifacts/mcad/*.stp filter=lfs diff=lfs merge=lfs -text
-artifacts/mcad/*.stl filter=lfs diff=lfs merge=lfs -text
-artifacts/ecad/*.step filter=lfs diff=lfs merge=lfs -text
-artifacts/ecad/*.stp filter=lfs diff=lfs merge=lfs -text
-artifacts/fea/*.inp filter=lfs diff=lfs merge=lfs -text
-mcad/vendor/*.step filter=lfs diff=lfs merge=lfs -text
-mcad/vendor/*.stp filter=lfs diff=lfs merge=lfs -text
+# Binary CAD, mesh, and firmware snapshot artifacts tracked via Git-LFS across all products
+# Ref: context/foundation/factory-spec.yaml (invariants.source_control) & P3-D01
+*.step filter=lfs diff=lfs merge=lfs -text
+*.stp filter=lfs diff=lfs merge=lfs -text
+*.stl filter=lfs diff=lfs merge=lfs -text
 *.glb filter=lfs diff=lfs merge=lfs -text
 *.bin filter=lfs diff=lfs merge=lfs -text
 

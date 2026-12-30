@@ -1,0 +1,25 @@
+apiVersion: cpf.iterations/v0.3
+kind: ProductIterationLedger
+product_id: pan_tilt_v01
+iterations:
+  - iteration_id: ITER-001
+    timestamp_utc: "2026-12-28T23:30:00+00:00"
+    author: "baseline"
+    human_input_note: "Initial Phase 1/2 verified baseline migrated to products/pan_tilt_v01/"
+    base_icd_sha256: "47884ae46a9bd08d5f5669e1cb4120c389fa260df6942269092d94b7a9e30644"
+    new_icd_sha256: "47884ae46a9bd08d5f5669e1cb4120c389fa260df6942269092d94b7a9e30644"
+    changed_sections: []
+    triggered_hitl_gates: []
+    human_approvals: []
+    metrics_before:
+      total_dry_mass_kg: 0.735
+      max_torque_utilization_pct: 21.5
+      fea_safety_factor: 119.14
+      sil_scenarios_passed: 8
+    metrics_after:
+      total_dry_mass_kg: 0.735
+      max_torque_utilization_pct: 21.5
+      fea_safety_factor: 119.14
+      sil_scenarios_passed: 8
+    all_stages_passed: true
+

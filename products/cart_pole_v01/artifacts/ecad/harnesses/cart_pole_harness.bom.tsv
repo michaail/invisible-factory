@@ -1,0 +1,15 @@
+Id	Description	Qty	Unit	Designators
+1	Cable, 2 x 18 AWG	0.35	m	W_PWR_24V
+2	Cable, 3 x 18 AWG	0.3	m	W_MOTOR_CART
+3	Cable, 4 x 24 AWG	0.6	m	W_CAN_ESTOP
+4	Cable, 4 x 26 AWG	0.5	m	W_LIMIT_SW
+5	Cable, 6 x 26 AWG	0.8	m	W_ENC_CART, W_ENC_PEND
+6	Connector, AS5048A Cart Encoder, 6 pins	1		U_ENC_CART
+7	Connector, AS5048A Pendulum Encoder, 6 pins	1		U_ENC_PEND
+8	Connector, BLDC Cart Drive Motor, 3 pins	1		M_CART
+9	Connector, JST-GH 4-pin, 4 pins	2		J_HOST_CAN, J_LIMITS
+10	Connector, JST-GH 7-pin, 7 pins	1		J_SPI_BUS
+11	Connector, JST-XH 3-pin, 3 pins	1		J_DRV_CART
+12	Connector, Molex Micro-Fit 3.0, 6 pins	1		J_PCB_MAIN
+13	Connector, Rail End-Stop Pair, 4 pins	1		SW_ENDSTOPS
+14	Connector, XT30-M, 2 pins	1		J_PSU_IN

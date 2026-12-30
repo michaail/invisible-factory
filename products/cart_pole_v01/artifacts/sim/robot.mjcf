@@ -1,0 +1,60 @@
+<!-- AUTO-GENERATED FROM spec/icd.yaml + artifacts/mcad/mass_properties.json
+     Product: cart_pole_v01 | Payload: 0.200 kg
+     Source ICD SHA-256: 68efec61055a20ce77b2590d7c59f3aff35f55eab4cabb5d9624ae09b40556d3
+     Source MCAD SHA-256: 928d3bb15a7156450cb56558a06da3ec7bd83dcba24dd1637e96b3d0e6677b90 -->
+<mujoco model="cart_pole_v01">
+  <compiler angle="degree" coordinate="local" meshdir="../mcad" inertiafromgeom="false" />
+  <option timestep="0.001000" gravity="0 0 -9.81" integrator="RK4" />
+  <visual>
+    <global offwidth="800" offheight="600" />
+    <headlight ambient="0.45 0.45 0.45" diffuse="0.7 0.7 0.7" />
+    <rgba haze="0.12 0.16 0.22 1" />
+  </visual>
+  <asset>
+    <texture name="grid_tex" type="2d" builtin="checker" rgb1="0.18 0.21 0.25" rgb2="0.24 0.28 0.33" width="256" height="256" />
+    <material name="floor_mat" texture="grid_tex" texrepeat="8 8" reflectance="0.15" />
+    <mesh name="vis_rail_base" file="rail_base.stl" scale="0.001 0.001 0.001" />
+    <mesh name="vis_motor_cart" file="motor_cart.stl" scale="0.001 0.001 0.001" />
+    <mesh name="vis_cart_carriage" file="cart_carriage.stl" scale="0.001 0.001 0.001" />
+    <mesh name="vis_pendulum_rod" file="pendulum_rod.stl" scale="0.001 0.001 0.001" />
+    <mesh name="col_base" file="COL_base.stl" scale="0.001 0.001 0.001" />
+    <mesh name="col_cart" file="COL_cart.stl" scale="0.001 0.001 0.001" />
+    <mesh name="col_pendulum" file="COL_pendulum.stl" scale="0.001 0.001 0.001" />
+  </asset>
+  <worldbody>
+    <light pos="0.78 -0.78 1.40" dir="-0.4 0.4 -0.7" diffuse="0.85 0.85 0.85" />
+    <camera name="iso_view" pos="0.608 -0.741 0.608" xyaxes="0.76 0.65 0.0 -0.32 0.38 0.87" />
+    <geom name="floor" type="plane" size="1.2 1.2 0.01" material="floor_mat" contype="0" conaffinity="0" />
+    <body name="base" pos="0 0 0">
+      <geom name="geom_vis_rail_base" type="mesh" mesh="vis_rail_base" pos="-0.000000 -0.000000 -0.000000" rgba="0.20 0.24 0.29 1.0" contype="0" conaffinity="0" />
+      <geom name="geom_vis_motor_cart" type="mesh" mesh="vis_motor_cart" pos="-0.000000 -0.000000 -0.000000" rgba="0.12 0.12 0.14 1.0" contype="0" conaffinity="0" />
+      <geom name="geom_col_base" type="mesh" mesh="col_base" pos="-0.000000 -0.000000 -0.000000" rgba="0.5 0.5 0.5 0.0" contype="1" conaffinity="1" />
+      <body name="cart" pos="0.000000 0.000000 0.058000">
+        <inertial pos="0.000000 0.001544 0.019892" mass="0.333433" fullinertia="2.49615000e-04 2.42997000e-04 3.67997000e-04 0.00000000e+00 0.00000000e+00 -1.08500000e-06" />
+        <joint name="JNT_cart_x" type="slide" axis="1.000000 0.000000 0.000000" limited="true" range="-0.190000 0.190000" damping="0.250000" frictionloss="0.080000" />
+        <geom name="geom_vis_cart_carriage" type="mesh" mesh="vis_cart_carriage" pos="-0.000000 -0.000000 -0.058000" rgba="0.22 0.52 0.84 1.0" contype="0" conaffinity="0" />
+        <geom name="geom_col_cart" type="mesh" mesh="col_cart" pos="-0.000000 -0.000000 -0.058000" rgba="0.5 0.5 0.5 0.0" contype="1" conaffinity="1" />
+        <body name="pendulum" pos="0.000000 0.050000 0.022000">
+          <inertial pos="0.000000 0.000000 0.202633" mass="0.261503" fullinertia="1.08611563e-03 1.09626363e-03 2.69373333e-05 0.00000000e+00 0.00000000e+00 0.00000000e+00" />
+          <joint name="JNT_pendulum_y" type="hinge" axis="0.000000 1.000000 0.000000" limited="true" range="-180.000 180.000" damping="0.002000" frictionloss="0.001000" />
+          <geom name="geom_vis_pendulum_rod" type="mesh" mesh="vis_pendulum_rod" pos="-0.000000 -0.050000 -0.080000" rgba="0.90 0.48 0.16 1.0" contype="0" conaffinity="0" />
+          <geom name="geom_col_pendulum" type="mesh" mesh="col_pendulum" pos="-0.000000 -0.050000 -0.080000" rgba="0.5 0.5 0.5 0.0" contype="1" conaffinity="1" />
+          <geom name="geom_col_payload" type="box" pos="0.000000 0.000000 0.232000" size="0.016000 0.011000 0.016000" rgba="0.16 0.68 0.52 0.92" contype="1" conaffinity="1" />
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="base" body2="cart" />
+    <exclude body1="cart" body2="pendulum" />
+  </contact>
+  <actuator>
+    <motor name="cart_motor" joint="JNT_cart_x" ctrlrange="-28.0000 28.0000" ctrllimited="true" />
+  </actuator>
+  <sensor>
+    <jointpos name="enc_cart" joint="JNT_cart_x" />
+    <jointvel name="vel_cart" joint="JNT_cart_x" />
+    <jointpos name="enc_pendulum" joint="JNT_pendulum_y" />
+    <jointvel name="vel_pendulum" joint="JNT_pendulum_y" />
+  </sensor>
+</mujoco>

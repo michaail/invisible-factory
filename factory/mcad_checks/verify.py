@@ -1,12 +1,7 @@
-"""Stage 2 (`2_mcad_sync_and_geometry_check`) deterministic verification gate.
+"""Generic Stage 2 (`2_mcad_sync_and_geometry_check`) verification gate for any product.
 
-Enforces context/foundation/factory-spec.yaml & SC-01 / SC-02:
-  - Watertight B-Rep solids on every custom part
-  - Total dry mass <= spec/icd.yaml mass_budget_kg
-  - Assembly bounding box fits within spec/icd.yaml envelope_mm
-  - 0 pairwise solid interferences (plus base vs. artifacts/ecad/pcb.step if present)
-  - Freshness SHA-256 match against spec/icd.yaml & mcad/pan_tilt/*.py
-  - Optional fresh build123d rebuild check to guarantee zero drift in headless CI
+Dynamically discovers `<product_root>/mcad/**/assembly.py` exposing `build_and_export(product_root)`
+so the factory works identically across `pan_tilt_v01`, `cart_pole_v01`, and future products.
 """
 
 from __future__ import annotations
@@ -14,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,7 +24,28 @@ class MCADCheckIssue:
     message: str
 
 
-def _compute_mcad_tree_sha256(mcad_dir: Path) -> str:
+def find_mcad_assembly_script(product_root: Path) -> Path:
+    """Locate the product's parametric `build123d` assembly module under `<product_root>/mcad/`."""
+    mcad_dir = product_root / "mcad"
+    candidates = sorted(mcad_dir.rglob("assembly.py"))
+    if not candidates:
+        raise FileNotFoundError(f"No assembly.py found under {mcad_dir}")
+    return candidates[0]
+
+
+def load_mcad_module(product_root: Path) -> Any:
+    script = find_mcad_assembly_script(product_root)
+    mod_name = f"mcad_{product_root.name}_assembly"
+    spec = importlib.util.spec_from_file_location(mod_name, script)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load MCAD module: {script}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def compute_mcad_tree_sha256(mcad_dir: Path) -> str:
     h = hashlib.sha256()
     for py_file in sorted(mcad_dir.rglob("*.py")):
         h.update(py_file.relative_to(mcad_dir).as_posix().encode("utf-8"))
@@ -36,24 +53,32 @@ def _compute_mcad_tree_sha256(mcad_dir: Path) -> str:
     return h.hexdigest()
 
 
+def build_product_mcad(product_root: Path, out_dir: Path | None = None) -> dict[str, Any]:
+    """Execute the product's `build_and_export(product_root, out_dir)` entrypoint."""
+    mod = load_mcad_module(product_root)
+    result: dict[str, Any] = mod.build_and_export(product_root, out_dir=out_dir)
+    return result
+
+
 def verify_stage2_mcad(
     repo_root: Path,
     rebuild_check: bool = True,
 ) -> tuple[dict[str, Any] | None, list[MCADCheckIssue]]:
-    """Run Stage 2 blocking MCAD verification gate."""
+    """Run Stage 2 blocking MCAD verification gate on a product workspace."""
+    product_root = repo_root
     issues: list[MCADCheckIssue] = []
-    icd_path = repo_root / "spec/icd.yaml"
-    icd, _req, stage1_issues = load_and_validate_icd(icd_path, repo_root=repo_root)
+    icd_path = product_root / "spec/icd.yaml"
+    icd, _req, stage1_issues = load_and_validate_icd(icd_path, repo_root=product_root)
     if stage1_issues:
         return None, [MCADCheckIssue("stage1_invalid", i.message) for i in stage1_issues]
 
-    mcad_artifacts = repo_root / "artifacts/mcad"
+    mcad_artifacts = product_root / "artifacts/mcad"
     mp_path = mcad_artifacts / "mass_properties.json"
     if not mp_path.is_file():
         return None, [
             MCADCheckIssue(
                 "missing_mcad_manifest",
-                "artifacts/mcad/mass_properties.json missing; run `factory mcad build`.",
+                f"{mp_path.relative_to(product_root)} missing; run `factory mcad build`.",
             )
         ]
 
@@ -69,17 +94,18 @@ def verify_stage2_mcad(
             )
         )
 
-    expected_mcad_sha = _compute_mcad_tree_sha256(repo_root / "mcad/pan_tilt")
+    mcad_script_dir = find_mcad_assembly_script(product_root).parent
+    expected_mcad_sha = compute_mcad_tree_sha256(mcad_script_dir)
     if manifest.get("mcad_source_sha256") != expected_mcad_sha:
         issues.append(
             MCADCheckIssue(
                 "stale_mcad_source",
-                "mass_properties.json mcad_source_sha256 drifted from mcad/pan_tilt/*.py",
+                "mass_properties.json mcad_source_sha256 drifted from mcad/**/*.py",
             )
         )
 
     # 2. Required exported files exist
-    asm_step = mcad_artifacts / str(manifest.get("assembly_step", "pan_tilt_assembly.step"))
+    asm_step = mcad_artifacts / str(manifest.get("assembly_step", "assembly.step"))
     if not asm_step.is_file() or asm_step.stat().st_size == 0:
         issues.append(MCADCheckIssue("missing_step", f"Missing assembly STEP: {asm_step.name}"))
 
@@ -148,10 +174,8 @@ def verify_stage2_mcad(
 
     # 5. Deterministic fresh rebuild drift check inside build123d-capable environments (R-02)
     if rebuild_check and importlib.util.find_spec("build123d") is not None:
-        from mcad.pan_tilt.assembly import build_and_export
-
         with tempfile.TemporaryDirectory() as tmpdir:
-            fresh = build_and_export(repo_root=repo_root, out_dir=Path(tmpdir))
+            fresh = build_product_mcad(product_root, out_dir=Path(tmpdir))
             if abs(fresh["total_dry_mass_kg"] - total_mass) > 1e-4:
                 issues.append(
                     MCADCheckIssue(
@@ -168,14 +192,14 @@ def verify_stage2_mcad(
                     )
                 )
 
-            # Optional MCAD-ECAD enclosure clearance check if artifacts/ecad/pcb.step exists
-            pcb_step = repo_root / "artifacts/ecad/pcb.step"
-            if pcb_step.is_file():
-                import build123d as b3d  # type: ignore[import-not-found]
+            pcb_step = product_root / "artifacts/ecad/pcb.step"
+            base_step = Path(tmpdir) / "base_housing.step"
+            if pcb_step.is_file() and base_step.is_file():
+                import build123d as b3d
 
-                base_solid = b3d.import_step(str(Path(tmpdir) / "base_housing.step"))
-                # Seat 70x70 mm PCB atop the 12.0 mm internal M3 standoffs inside base_housing
-                pcb_solid = b3d.import_step(str(pcb_step)).moved(b3d.Location((0.0, 0.0, 12.2)))
+                pcb_z = float(manifest.get("pcb_mount_z_mm", 12.2))
+                base_solid = b3d.import_step(str(base_step))
+                pcb_solid = b3d.import_step(str(pcb_step)).moved(b3d.Location((0.0, 0.0, pcb_z)))
                 overlap = base_solid & pcb_solid
                 ov_vol = float(overlap.volume) if overlap is not None else 0.0
                 if ov_vol > 1e-3:

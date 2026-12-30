@@ -6,6 +6,7 @@ import json
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -39,6 +40,7 @@ def build_cad_parameter_table(icd: ICDDocument, icd_sha256: str) -> dict[str, An
         "schema_version": "cpf.params/v0.1",
         "product_id": icd.product_metadata.id,
         "product_version": icd.product_metadata.version,
+        "topology": icd.product_metadata.topology,
         "mcad_ownership_mode": icd.product_metadata.mcad_ownership_mode,
         "source_icd_sha256": icd_sha256,
         "canonical_units": icd.canonical_units.model_dump(),
@@ -52,13 +54,16 @@ def build_cad_parameter_table(icd: ICDDocument, icd_sha256: str) -> dict[str, An
                 "id": j.id,
                 "cad_frame": j.cad_frame,
                 "type": j.type,
+                "actuated": j.actuated,
                 "parent_link": j.parent_link,
                 "child_link": j.child_link,
                 "axis": list(j.axis),
                 "origin_mm": list(j.origin_mm),
-                "limits_deg": icd.kinematic_chain.motion_limits[j.id].model_dump(),
+                "limits": icd.kinematic_chain.motion_limits[j.id].model_dump(exclude_none=True),
                 "joint_continuous_torque_nm": j.joint_continuous_torque_nm,
                 "joint_peak_torque_nm": j.joint_peak_torque_nm,
+                "joint_continuous_force_n": j.joint_continuous_force_n,
+                "joint_peak_force_n": j.joint_peak_force_n,
             }
             for j in icd.kinematic_chain.joints
         ],
@@ -85,20 +90,19 @@ def _write_or_check(path: Path, content: str, check_diff: bool, drifted: list[Pa
 
 
 def _compile_protobuf(
-    repo_root: Path,
+    product_root: Path,
     proto_rel: str,
     cloud_out_dir: Path,
     check_diff: bool,
     drifted: list[Path],
 ) -> tuple[bool, str | None]:
-    proto_path = repo_root / proto_rel
+    proto_path = product_root / proto_rel
     proto_dir = proto_path.parent
     expected_out = cloud_out_dir / f"{proto_path.stem}_pb2.py"
 
-    # Prefer grpc_tools.protoc (self-contained Python wheel), fallback to system protoc
     cmd: list[str] | None = None
     try:
-        import grpc_tools.protoc  # type: ignore[import-untyped]  # noqa: F401
+        import grpc_tools.protoc  # noqa: F401
 
         cmd = [
             sys.executable,
@@ -122,8 +126,6 @@ def _compile_protobuf(
         return False, "protoc / grpcio-tools not installed; install `codegen` extra or protoc"
 
     if check_diff:
-        import tempfile
-
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp_out = Path(tmpdir)
             check_cmd = [
@@ -136,6 +138,7 @@ def _compile_protobuf(
         return True, None
 
     cloud_out_dir.mkdir(parents=True, exist_ok=True)
+    (cloud_out_dir / "__init__.py").touch(exist_ok=True)
     subprocess.run(cmd, check=True, capture_output=True, text=True)
     return True, None
 
@@ -147,14 +150,15 @@ def compile_stage1(
     check_diff: bool = False,
     require_proto: bool = False,
 ) -> tuple[Stage1CompileResult | None, list[ConflictIssue]]:
-    """Run Stage 1 (`1_spec_and_contract_compile`) validation and deterministic codegen."""
-    icd_path = repo_root / icd_rel
-    req_path = repo_root / requirements_rel
+    """Run Stage 1 (`1_spec_and_contract_compile`) for a single product root."""
+    product_root = repo_root
+    icd_path = product_root / icd_rel
+    req_path = product_root / requirements_rel
 
     icd, _req, issues = load_and_validate_icd(
         icd_path=icd_path,
         requirements_path=req_path,
-        repo_root=repo_root,
+        repo_root=product_root,
     )
     if issues:
         return None, issues
@@ -164,19 +168,17 @@ def compile_stage1(
     written: list[Path] = []
 
     # 1. Export JSON Schema (`spec/schemas/icd.schema.json`)
-    schema_path = repo_root / "spec/schemas/icd.schema.json"
-    schema_content = (
-        json.dumps(export_icd_json_schema(None), indent=2, sort_keys=True) + "\n"
-    )
+    schema_path = product_root / "spec/schemas/icd.schema.json"
+    schema_content = json.dumps(export_icd_json_schema(None), indent=2, sort_keys=True) + "\n"
     _write_or_check(schema_path, schema_content, check_diff, drifted)
     written.append(schema_path)
 
     # 2. Render embedded C headers & zero-heap proto3 wire codec (`firmware/generated/`)
     ctx = {"icd": icd, "icd_sha256": icd_sha256}
-    pins_h_path = repo_root / "firmware/generated/icd_pins.h"
-    limits_h_path = repo_root / "firmware/generated/icd_limits.h"
-    wire_h_path = repo_root / "firmware/generated/telemetry_wire.h"
-    wire_c_path = repo_root / "firmware/generated/telemetry_wire.c"
+    pins_h_path = product_root / "firmware/generated/icd_pins.h"
+    limits_h_path = product_root / "firmware/generated/icd_limits.h"
+    wire_h_path = product_root / "firmware/generated/telemetry_wire.h"
+    wire_c_path = product_root / "firmware/generated/telemetry_wire.c"
     _write_or_check(pins_h_path, _render_template("icd_pins.h.j2", ctx), check_diff, drifted)
     _write_or_check(limits_h_path, _render_template("icd_limits.h.j2", ctx), check_diff, drifted)
     _write_or_check(wire_h_path, _render_template("telemetry_wire.h.j2", ctx), check_diff, drifted)
@@ -184,18 +186,18 @@ def compile_stage1(
     written.extend([pins_h_path, limits_h_path, wire_h_path, wire_c_path])
 
     # 3. Generate canonical CAD parameter table (`artifacts/params/icd_params.json`)
-    params_path = repo_root / "artifacts/params/icd_params.json"
+    params_path = product_root / "artifacts/params/icd_params.json"
     params_content = (
         json.dumps(build_cad_parameter_table(icd, icd_sha256), indent=2, sort_keys=True) + "\n"
     )
     _write_or_check(params_path, params_content, check_diff, drifted)
     written.append(params_path)
 
-    # 4. Compile Protobuf cloud schema (`cloud/generated/telemetry_pb2.py`)
+    # 4. Compile Protobuf cloud schema (`artifacts/cloud/<proto>_pb2.py`)
     proto_rel = icd.software_contracts.telemetry_schema_ref.split("#", 1)[0]
-    cloud_out_dir = repo_root / "cloud/generated"
+    cloud_out_dir = product_root / "artifacts/cloud"
     proto_ok, proto_note = _compile_protobuf(
-        repo_root=repo_root,
+        product_root=product_root,
         proto_rel=proto_rel,
         cloud_out_dir=cloud_out_dir,
         check_diff=check_diff,

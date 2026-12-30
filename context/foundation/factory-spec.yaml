@@ -5,7 +5,7 @@ apiVersion: cpf.factory/v0.1
 kind: ProductFactorySpec
 metadata:
   name: cyber-physical-product-factory
-  status: draft
+  status: active
   scope:
     included:
       - system_specification_and_icd

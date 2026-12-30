@@ -15,8 +15,9 @@ from typing import Any
 class PanTiltMcapRecorder:
     """Context-managed native Protobuf MCAP writer for Lichtblick / Foxglove replay."""
 
-    def __init__(self, out_path: Path) -> None:
+    def __init__(self, out_path: Path, topic_prefix: str = "/pan_tilt") -> None:
         self.out_path = out_path
+        self.topic_prefix = topic_prefix.rstrip("/")
         self._fh: Any = None
         self._writer: Any = None
         self.message_count = 0
@@ -37,7 +38,7 @@ class PanTiltMcapRecorder:
         if self._writer is None:
             raise RuntimeError("PanTiltMcapRecorder must be used inside a `with` block")
         self._writer.write_message(
-            topic="/pan_tilt/telemetry",
+            topic=f"{self.topic_prefix}/telemetry",
             message=frame,
             log_time=log_time_ns,
             publish_time=log_time_ns,
@@ -48,7 +49,7 @@ class PanTiltMcapRecorder:
         if self._writer is None:
             raise RuntimeError("PanTiltMcapRecorder must be used inside a `with` block")
         self._writer.write_message(
-            topic="/pan_tilt/command",
+            topic=f"{self.topic_prefix}/command",
             message=cmd,
             log_time=log_time_ns,
             publish_time=log_time_ns,

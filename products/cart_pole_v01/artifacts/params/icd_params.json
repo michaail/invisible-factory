@@ -1,0 +1,170 @@
+{
+  "canonical_units": {
+    "angle": "deg",
+    "current": "A",
+    "force": "N",
+    "frequency": "Hz",
+    "length": "mm",
+    "mass": "kg",
+    "torque": "Nm",
+    "voltage": "V"
+  },
+  "envelope_mm": {
+    "x": 560.0,
+    "y": 150.0,
+    "z": 380.0
+  },
+  "joints": [
+    {
+      "actuated": true,
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "cad_frame": "JNT_cart_x",
+      "child_link": "cart",
+      "id": "cart",
+      "joint_continuous_force_n": 16.0,
+      "joint_continuous_torque_nm": 0.0,
+      "joint_peak_force_n": 28.0,
+      "joint_peak_torque_nm": 0.0,
+      "limits": {
+        "max_mm": 190.0,
+        "min_mm": -190.0,
+        "soft_margin_deg": 0.0,
+        "soft_margin_mm": 15.0
+      },
+      "origin_mm": [
+        0.0,
+        0.0,
+        58.0
+      ],
+      "parent_link": "base",
+      "type": "prismatic"
+    },
+    {
+      "actuated": false,
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "cad_frame": "JNT_pendulum_y",
+      "child_link": "pendulum",
+      "id": "pendulum",
+      "joint_continuous_force_n": 0.0,
+      "joint_continuous_torque_nm": 0.01,
+      "joint_peak_force_n": 0.0,
+      "joint_peak_torque_nm": 0.01,
+      "limits": {
+        "max_deg": 180.0,
+        "min_deg": -180.0,
+        "soft_margin_deg": 5.0,
+        "soft_margin_mm": 0.0
+      },
+      "origin_mm": [
+        0.0,
+        50.0,
+        80.0
+      ],
+      "parent_link": "cart",
+      "type": "revolute"
+    }
+  ],
+  "keep_out_zones": [
+    {
+      "center_mm": [
+        0.0,
+        -32.0,
+        18.0
+      ],
+      "description": "ESP32-S3 2.4 GHz PCB antenna clearance \u2014 no metal fasteners or copper pour",
+      "id": "pcb_rf_antenna_keepout",
+      "restricted_domains": [
+        "mcad_metal",
+        "ecad_copper"
+      ],
+      "size_mm": [
+        24.0,
+        18.0,
+        15.0
+      ]
+    },
+    {
+      "center_mm": [
+        0.0,
+        50.0,
+        195.0
+      ],
+      "description": "Cantilevered front XZ sweep plane for inverted pendulum rod & tip bob",
+      "id": "pendulum_front_sweep_plane",
+      "restricted_domains": [
+        "mcad_solid"
+      ],
+      "size_mm": [
+        420.0,
+        32.0,
+        260.0
+      ]
+    }
+  ],
+  "link_parameters": {
+    "cart_depth_y_mm": 68.0,
+    "cart_width_x_mm": 72.0,
+    "cart_z_origin_mm": 58.0,
+    "collision_hull_prefix": "COL_",
+    "joint_frame_prefix": "JNT_",
+    "pcb_outline_mm": {
+      "x": 70.0,
+      "y": 70.0,
+      "z": 1.6
+    },
+    "pendulum_pivot_y_mm": 50.0,
+    "pendulum_pivot_z_mm": 80.0,
+    "pendulum_rod_length_mm": 220.0,
+    "rail_height_mm": 48.0,
+    "rail_span_mm": 520.0
+  },
+  "mass_budget_kg": 2.4,
+  "mcad_ownership_mode": "build123d_master",
+  "mounting_patterns": [
+    {
+      "bolt_circle_or_pitch_mm": 480.0,
+      "hole_count": 4,
+      "hole_diameter_mm": 5.5,
+      "id": "rail_base_mount",
+      "standard": "4x_M5_bench_anchor",
+      "surface_frame": "rail_base_bottom"
+    },
+    {
+      "bolt_circle_or_pitch_mm": 62.0,
+      "hole_count": 4,
+      "hole_diameter_mm": 3.2,
+      "id": "controller_pcb_mount",
+      "standard": "4x_M3_standoff",
+      "surface_frame": "rail_electronics_bay"
+    }
+  ],
+  "payload_profile": {
+    "attached_link": "pendulum",
+    "bounding_box_mm": [
+      32.0,
+      22.0,
+      32.0
+    ],
+    "com_offset_mm": [
+      0.0,
+      0.0,
+      232.0
+    ],
+    "nominal_mass_kg": 0.2,
+    "overload_factor": 1.2,
+    "overload_mass_kg": 0.24
+  },
+  "product_id": "cart_pole_v01",
+  "product_version": "0.1.0",
+  "schema_version": "cpf.params/v0.1",
+  "source_icd_sha256": "68efec61055a20ce77b2590d7c59f3aff35f55eab4cabb5d9624ae09b40556d3",
+  "topology": "generic_mechanism"
+}

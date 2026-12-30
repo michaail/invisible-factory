@@ -11,15 +11,17 @@ from pydantic import ValidationError
 from factory.icd.compiler import compile_stage1
 from factory.icd.models import ICDDocument
 from factory.icd.validator import check_pin_and_bus_conflicts, load_and_validate_icd, load_yaml
+from factory.workspace import resolve_product
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+PAN_TILT = resolve_product(REPO_ROOT, "pan_tilt_v01").product_root
 
 
 def test_real_pan_tilt_icd_passes_validation() -> None:
     icd, req, issues = load_and_validate_icd(
-        REPO_ROOT / "spec/icd.yaml",
-        REPO_ROOT / "spec/requirements.yaml",
-        repo_root=REPO_ROOT,
+        PAN_TILT / "spec/icd.yaml",
+        PAN_TILT / "spec/requirements.yaml",
+        repo_root=PAN_TILT,
     )
     assert issues == []
     assert icd.product_metadata.id == "pan_tilt_v01"
@@ -30,14 +32,14 @@ def test_real_pan_tilt_icd_passes_validation() -> None:
 
 
 def test_non_si_unit_rejected() -> None:
-    raw = load_yaml(REPO_ROOT / "spec/icd.yaml")
+    raw = load_yaml(PAN_TILT / "spec/icd.yaml")
     raw["canonical_units"]["length"] = "cm"
     with pytest.raises(ValidationError):
         ICDDocument.model_validate(raw)
 
 
 def test_gpio_collision_detected() -> None:
-    raw = load_yaml(REPO_ROOT / "spec/icd.yaml")
+    raw = load_yaml(PAN_TILT / "spec/icd.yaml")
     raw["electrical_architecture"]["pin_assignments"]["pins"][1]["gpio"] = raw[
         "electrical_architecture"
     ]["pin_assignments"]["pins"][0]["gpio"]
@@ -47,7 +49,7 @@ def test_gpio_collision_detected() -> None:
 
 
 def test_reserved_esp32_pin_detected() -> None:
-    raw = load_yaml(REPO_ROOT / "spec/icd.yaml")
+    raw = load_yaml(PAN_TILT / "spec/icd.yaml")
     raw["electrical_architecture"]["pin_assignments"]["pins"][0]["gpio"] = 26
     icd = ICDDocument.model_validate(raw)
     issues = check_pin_and_bus_conflicts(icd)
@@ -55,7 +57,7 @@ def test_reserved_esp32_pin_detected() -> None:
 
 
 def test_i2c_address_collision_detected() -> None:
-    raw = load_yaml(REPO_ROOT / "spec/icd.yaml")
+    raw = load_yaml(PAN_TILT / "spec/icd.yaml")
     for bus in raw["electrical_architecture"]["buses"]:
         if bus["id"] == "I2C_SYS":
             bus["devices"][1]["address"] = bus["devices"][0]["address"]
@@ -65,7 +67,7 @@ def test_i2c_address_collision_detected() -> None:
 
 
 def test_missing_spi_cs_pin_detected() -> None:
-    raw = load_yaml(REPO_ROOT / "spec/icd.yaml")
+    raw = load_yaml(PAN_TILT / "spec/icd.yaml")
     for bus in raw["electrical_architecture"]["buses"]:
         if bus["id"] == "SPI_SENSORS":
             bus["devices"][0]["chip_select_signal"] = "NONEXISTENT_CS_N"
@@ -75,7 +77,7 @@ def test_missing_spi_cs_pin_detected() -> None:
 
 
 def test_driver_voltage_derating_violation_detected() -> None:
-    raw = load_yaml(REPO_ROOT / "spec/icd.yaml")
+    raw = load_yaml(PAN_TILT / "spec/icd.yaml")
     raw["electrical_architecture"]["actuator_drivers"][0]["rated_abs_max_v"] = 30.0
     icd = ICDDocument.model_validate(raw)
     issues = check_pin_and_bus_conflicts(icd)
@@ -85,7 +87,7 @@ def test_driver_voltage_derating_violation_detected() -> None:
 def test_stage1_compile_and_check_diff_roundtrip(tmp_path: Path) -> None:
     (tmp_path / "spec/contracts").mkdir(parents=True)
     for rel in ("spec/icd.yaml", "spec/requirements.yaml", "spec/contracts/telemetry.proto"):
-        (tmp_path / rel).write_bytes((REPO_ROOT / rel).read_bytes())
+        (tmp_path / rel).write_bytes((PAN_TILT / rel).read_bytes())
 
     result, issues = compile_stage1(repo_root=tmp_path, check_diff=False, require_proto=False)
     assert issues == []
@@ -112,7 +114,7 @@ def test_stage1_compile_and_check_diff_roundtrip(tmp_path: Path) -> None:
 
 
 def test_duplicate_signal_detected() -> None:
-    raw = copy.deepcopy(load_yaml(REPO_ROOT / "spec/icd.yaml"))
+    raw = copy.deepcopy(load_yaml(PAN_TILT / "spec/icd.yaml"))
     raw["electrical_architecture"]["pin_assignments"]["pins"][1]["signal"] = raw[
         "electrical_architecture"
     ]["pin_assignments"]["pins"][0]["signal"]

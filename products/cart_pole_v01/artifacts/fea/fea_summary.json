@@ -1,0 +1,28 @@
+{
+  "material": "Al_6061_T6",
+  "max_displacement_mm": 4e-05,
+  "max_von_mises_mpa": 0.0804,
+  "part": "cart_carriage",
+  "parts": {
+    "cart_carriage": {
+      "applied_force_n": 28.0,
+      "frd_file": "artifacts/fea/cart_carriage_stall.frd",
+      "inp_file": "artifacts/fea/cart_carriage_stall.inp",
+      "job_name": "cart_carriage_stall",
+      "material": "Al_6061_T6",
+      "max_displacement_mm": 4e-05,
+      "max_von_mises_mpa": 0.0804,
+      "mesh_nodes": 1580,
+      "mesh_tetrahedra": 4969,
+      "safety_factor": 3431.87
+    }
+  },
+  "passed": true,
+  "product_id": "cart_pole_v01",
+  "safety_factor": 3431.87,
+  "schema_version": "cpf.fea_summary/v0.2",
+  "solver": "CalculiX_ccx_C3D4",
+  "source_icd_sha256": "68efec61055a20ce77b2590d7c59f3aff35f55eab4cabb5d9624ae09b40556d3",
+  "target_min_safety_factor": 2.0,
+  "yield_strength_mpa": 276.0
+}

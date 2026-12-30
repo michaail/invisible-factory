@@ -1,0 +1,66 @@
+{
+  "all_passed": true,
+  "product_id": "cart_pole_v01",
+  "scenarios": {
+    "EVAL-FLT-01": {
+      "deadline_ms": 20.0,
+      "expected_fault": "FAULT_CART_OVERCURRENT",
+      "observed_fault": "FAULT_CART_OVERCURRENT",
+      "passed": true,
+      "response_ms": 4.0
+    },
+    "EVAL-FLT-02": {
+      "deadline_ms": 10.0,
+      "expected_fault": "FAULT_ENCODER_DROPOUT",
+      "observed_fault": "FAULT_ENCODER_DROPOUT",
+      "passed": true,
+      "response_ms": 0.0
+    },
+    "EVAL-FLT-03": {
+      "deadline_ms": 15.0,
+      "expected_fault": "FAULT_BUS_BROWNOUT",
+      "observed_fault": "FAULT_BUS_BROWNOUT",
+      "passed": true,
+      "response_ms": 3.0
+    },
+    "EVAL-FLT-04": {
+      "deadline_ms": 260.0,
+      "expected_fault": "FAULT_CAN_HEARTBEAT_TIMEOUT",
+      "observed_fault": "FAULT_CAN_HEARTBEAT_TIMEOUT",
+      "passed": true,
+      "response_ms": 250.0
+    },
+    "EVAL-FLT-05": {
+      "domain_randomization": "+20%_damping_and_friction",
+      "false_fault_ticks": 0,
+      "final_pendulum_deg": 0.0409,
+      "passed": true,
+      "payload_kg": 0.24
+    },
+    "EVAL-NOM-01": {
+      "final_cart_err_mm": 1.122,
+      "final_pendulum_deg": 0.0271,
+      "force_utilization_pct": 64.83,
+      "passed": true,
+      "peak_force_n": 18.151,
+      "settling_time_ms": 1209.0
+    },
+    "EVAL-NOM-02": {
+      "final_cart_mm": 71.206,
+      "final_pendulum_deg": 0.0004,
+      "max_transient_lean_deg": 3.2,
+      "passed": true,
+      "peak_force_n": 8.05
+    },
+    "EVAL-NOM-03": {
+      "final_pendulum_deg": 0.0937,
+      "max_cart_excursion_mm": 37.92,
+      "passed": true
+    }
+  },
+  "scenarios_passed": 8,
+  "scenarios_total": 8,
+  "schema_version": "cpf.traceability_report/v0.1",
+  "sil_mode": "host_compiled_hal_with_mujoco",
+  "source_icd_sha256": "68efec61055a20ce77b2590d7c59f3aff35f55eab4cabb5d9624ae09b40556d3"
+}

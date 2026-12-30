@@ -19,12 +19,17 @@ build/
 
 # Firmware / PlatformIO
 firmware/.pio/
+products/*/firmware/.pio/
 
 # KiCad local backups & lockfiles
 ecad/kicad/*-backups/
 ecad/kicad/*.lck
 ecad/kicad/~*.lck
 ecad/kicad/fp-info-cache
+products/*/ecad/kicad/*-backups/
+products/*/ecad/kicad/*.lck
+products/*/ecad/kicad/~*.lck
+products/*/ecad/kicad/fp-info-cache
 
 # Local databases & ephemeral CI outputs
 *.sqlite3
@@ -34,6 +39,10 @@ artifacts/firmware/*.elf
 artifacts/firmware/*.bin
 artifacts/firmware/*.so
 artifacts/firmware/*.dylib
+products/*/artifacts/firmware/*.elf
+products/*/artifacts/firmware/*.bin
+products/*/artifacts/firmware/*.so
+products/*/artifacts/firmware/*.dylib
 
 # Ephemeral CalculiX FEA solver outputs & scratch files (keep fea_summary.json & *.inp)
 artifacts/fea/*.frd
@@ -42,9 +51,17 @@ artifacts/fea/*.12d
 artifacts/fea/*.cvg
 artifacts/fea/*.sta
 artifacts/fea/spooles.out
+products/*/artifacts/fea/*.frd
+products/*/artifacts/fea/*.dat
+products/*/artifacts/fea/*.12d
+products/*/artifacts/fea/*.cvg
+products/*/artifacts/fea/*.sta
+products/*/artifacts/fea/spooles.out
 
 # Regenerable PNG renders (keep SVG/BOM/JSON/MJCF neutral artifacts)
 artifacts/ecad/harnesses/*.png
 artifacts/sim/*.png
+products/*/artifacts/ecad/harnesses/*.png
+products/*/artifacts/sim/*.png
 
 
