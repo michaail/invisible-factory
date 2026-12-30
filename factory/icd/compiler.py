@@ -20,6 +20,8 @@ from factory.icd.validator import (
     export_icd_json_schema,
     load_and_validate_icd,
 )
+from factory.plugins.profiles import resolve_domain_profile
+from factory.plugins.registry import get_default_registry
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -174,16 +176,50 @@ def compile_stage1(
     written.append(schema_path)
 
     # 2. Render embedded C headers & zero-heap proto3 wire codec (`firmware/generated/`)
-    ctx = {"icd": icd, "icd_sha256": icd_sha256}
+    wire_channel_count = len(icd.kinematic_chain.joints)
+    pf_actuator_dim = sum(1 for j in icd.kinematic_chain.joints if j.actuated)
+    lighting_ext = icd.extensions.get("lighting", {})
+    pf_pixel_bytes = 0
+    if isinstance(lighting_ext, dict):
+        for ch in lighting_ext.get("led_channels", []):
+            if isinstance(ch, dict):
+                pf_pixel_bytes += int(ch.get("pixel_count", 0)) * 4
+
+    ctx = {
+        "icd": icd,
+        "icd_sha256": icd_sha256,
+        "wire_channel_count": wire_channel_count,
+        "pf_state_dim": wire_channel_count,
+        "pf_actuator_dim": pf_actuator_dim,
+        "pf_pixel_bytes": pf_pixel_bytes,
+    }
     pins_h_path = product_root / "firmware/generated/icd_pins.h"
     limits_h_path = product_root / "firmware/generated/icd_limits.h"
+    abi_h_path = product_root / "firmware/generated/pf_sil_abi.h"
     wire_h_path = product_root / "firmware/generated/telemetry_wire.h"
     wire_c_path = product_root / "firmware/generated/telemetry_wire.c"
     _write_or_check(pins_h_path, _render_template("icd_pins.h.j2", ctx), check_diff, drifted)
     _write_or_check(limits_h_path, _render_template("icd_limits.h.j2", ctx), check_diff, drifted)
+    _write_or_check(abi_h_path, _render_template("pf_sil_abi.h.j2", ctx), check_diff, drifted)
     _write_or_check(wire_h_path, _render_template("telemetry_wire.h.j2", ctx), check_diff, drifted)
     _write_or_check(wire_c_path, _render_template("telemetry_wire.c.j2", ctx), check_diff, drifted)
-    written.extend([pins_h_path, limits_h_path, wire_h_path, wire_c_path])
+    written.extend([pins_h_path, limits_h_path, abi_h_path, wire_h_path, wire_c_path])
+
+    # 2b. Render domain-plugin Stage 1 artifacts (e.g. icd_led_map.h for smart-lighting)
+    profile = resolve_domain_profile(icd)
+    reg = get_default_registry()
+    if profile.spec_plugin_id in reg.spec_plugins:
+        spec_plugin = reg.get_spec(profile.spec_plugin_id)
+        raw_ext = icd.extensions.get(spec_plugin.extension_key)
+        ext_obj = (
+            spec_plugin.schema_model.model_validate(raw_ext) if raw_ext is not None else None
+        )
+        for rel_out, rendered in sorted(
+            spec_plugin.render_stage1_artifacts(icd, ext_obj, icd_sha256).items()
+        ):
+            out_file = product_root / rel_out
+            _write_or_check(out_file, rendered, check_diff, drifted)
+            written.append(out_file)
 
     # 3. Generate canonical CAD parameter table (`artifacts/params/icd_params.json`)
     params_path = product_root / "artifacts/params/icd_params.json"

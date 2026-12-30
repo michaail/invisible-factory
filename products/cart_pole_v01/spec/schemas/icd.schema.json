@@ -287,7 +287,6 @@
           "items": {
             "$ref": "#/$defs/ActuatorDriver"
           },
-          "minItems": 1,
           "title": "Actuator Drivers",
           "type": "array"
         },
@@ -332,7 +331,6 @@
         "derating_policy",
         "power_rails",
         "buses",
-        "actuator_drivers",
         "pin_assignments",
         "safety_interlocks"
       ],
@@ -698,7 +696,8 @@
           "type": "number"
         },
         "degrees_of_freedom": {
-          "minimum": 1,
+          "default": 0,
+          "minimum": 0,
           "title": "Degrees Of Freedom",
           "type": "integer"
         },
@@ -706,7 +705,6 @@
           "items": {
             "$ref": "#/$defs/JointSpec"
           },
-          "minItems": 1,
           "title": "Joints",
           "type": "array"
         },
@@ -725,10 +723,7 @@
         }
       },
       "required": [
-        "degrees_of_freedom",
         "cycle_time_s",
-        "joints",
-        "motion_limits",
         "target_workspace",
         "payload_profile"
       ],
@@ -892,7 +887,7 @@
           "type": "array"
         },
         "nominal_mass_kg": {
-          "exclusiveMinimum": 0,
+          "minimum": 0,
           "title": "Nominal Mass Kg",
           "type": "number"
         },
@@ -902,7 +897,7 @@
           "type": "number"
         },
         "overload_mass_kg": {
-          "exclusiveMinimum": 0,
+          "minimum": 0,
           "title": "Overload Mass Kg",
           "type": "number"
         }
@@ -1040,6 +1035,20 @@
     "ProductMetadata": {
       "additionalProperties": false,
       "properties": {
+        "domain_profile": {
+          "default": "mechatronics-motion",
+          "title": "Domain Profile",
+          "type": "string"
+        },
+        "ecad_ownership_mode": {
+          "default": "generated",
+          "enum": [
+            "generated",
+            "human_authored"
+          ],
+          "title": "Ecad Ownership Mode",
+          "type": "string"
+        },
         "id": {
           "minLength": 1,
           "title": "Id",
@@ -1050,7 +1059,8 @@
           "enum": [
             "build123d_master",
             "fusion_master",
-            "hybrid_skeleton"
+            "hybrid_skeleton",
+            "brownfield_assisted"
           ],
           "title": "Mcad Ownership Mode",
           "type": "string"
@@ -1352,6 +1362,14 @@
     },
     "electrical_architecture": {
       "$ref": "#/$defs/ElectricalArchitecture"
+    },
+    "extensions": {
+      "additionalProperties": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Extensions",
+      "type": "object"
     },
     "kind": {
       "const": "InterfaceControlDocument",

@@ -1,0 +1,7 @@
+Reference,Value,Description,Rail,V_max,I_max,P_max,Load_I_A,Load_P_W,Path_Role
+U1,ESP32-S3-WROOM-1,Dual-core MCU + Wi-Fi/Matter,VLOGIC_3V3,5.5,0.8,2.5,0.25,0.82,branch_logic
+U2,TLV75533,5V to 3.3V LDO Regulator,VLED_5V,10.0,1.0,2.0,0.35,0.6,series_logic
+U3,SN74AHCT1G125,3.3V to 5V LED Data Level Shifter,VLED_5V,10.0,0.2,0.5,0.02,0.05,branch_logic
+Q1,AO3401A,High-Side 5V LED Power Gate PFET,VLED_5V,30.0,4.0,1.4,1.2,0.15,series_main
+D1,SMBJ5V0A,5V USB-C Surge TVS Clamp,VLED_5V,12.0,10.0,600.0,1.2,1.0,shunt_clamp
+C1,100uF_16V,5V LED Strip Bulk Capacitor,VLED_5V,16.0,3.0,1.0,0.5,0.1,shunt_bulk

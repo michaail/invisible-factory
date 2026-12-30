@@ -47,8 +47,8 @@ void app_main(void) {
         in.heartbeat_valid = esp32s3_hal_poll_can_command(&cmd);
         if (in.heartbeat_valid) {
             in.mode = cmd.mode;
-            in.pan_target_deg = cmd.pan_target;
-            in.tilt_target_deg = cmd.tilt_target;
+            in.pan_target_deg = cmd.targets[0];
+            in.tilt_target_deg = cmd.targets[1];
             in.clear_latched_faults = cmd.clear_latched_faults;
         } else {
             in.clear_latched_faults = false;
@@ -62,10 +62,10 @@ void app_main(void) {
             tf.timestamp_us = (uint64_t)tick * 1000ULL;
             tf.sequence_id = ++seq;
             tf.mode = in.mode;
-            tf.pan.position_deg = in.pan_pos_deg;
-            tf.pan.torque_nm = out.pan_torque_nm;
-            tf.tilt.position_deg = in.tilt_pos_deg;
-            tf.tilt.torque_nm = out.tilt_torque_nm;
+            tf.channels[0].position = in.pan_pos_deg;
+            tf.channels[0].effort = out.pan_torque_nm;
+            tf.channels[1].position = in.tilt_pos_deg;
+            tf.channels[1].effort = out.tilt_torque_nm;
             tf.bus_voltage_v = in.bus_voltage_v;
             tf.bus_current_a = sens.vbus_current_a;
             tf.pcb_temp_c = in.pcb_temp_c;

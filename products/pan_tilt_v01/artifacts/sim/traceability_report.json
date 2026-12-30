@@ -74,7 +74,7 @@
   },
   "scenarios_passed": 8,
   "scenarios_total": 8,
-  "schema_version": "cpf.traceability_report/v0.1",
+  "schema_version": "cpf.traceability_report/v0.2",
   "sil_mode": "host_compiled_hal_with_mujoco",
   "source_icd_sha256": "47884ae46a9bd08d5f5669e1cb4120c389fa260df6942269092d94b7a9e30644"
 }

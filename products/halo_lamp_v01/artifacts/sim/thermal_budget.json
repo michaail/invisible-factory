@@ -1,0 +1,15 @@
+{
+  "abl_capped_current_a": 1.2,
+  "ambient_temp_c": 25.0,
+  "estimated_shell_temp_c": 31.32,
+  "exterior_surface_area_m2": 0.09137,
+  "led_electrical_power_w": 6.0,
+  "max_allowed_temp_c": 44.0,
+  "passed": true,
+  "product_id": "halo_lamp_v01",
+  "raw_led_current_a": 1.32,
+  "schema_version": "cpf.thermal_budget/v0.1",
+  "source_icd_sha256": "d2c383fbfb08b5c52fe27c4561e3d551b6c9372905fd3ae2cdd944e9d49fa022",
+  "thermal_margin_c": 12.68,
+  "total_dissipated_w": 5.2
+}

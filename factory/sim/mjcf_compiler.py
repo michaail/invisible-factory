@@ -22,17 +22,13 @@ from factory.icd.validator import load_and_validate_icd
 
 MM_TO_M = 1e-3
 
-DEFAULT_RGBA: dict[str, str] = {
-    "base_housing": "0.20 0.24 0.29 1.0",
-    "rail_base": "0.20 0.24 0.29 1.0",
-    "pan_yoke": "0.76 0.79 0.83 1.0",
-    "cart_carriage": "0.22 0.52 0.84 1.0",
-    "tilt_bracket": "0.22 0.52 0.84 1.0",
-    "pendulum_rod": "0.90 0.48 0.16 1.0",
-    "payload_plate": "0.90 0.48 0.16 1.0",
-    "motor_pan": "0.12 0.12 0.14 1.0",
-    "motor_tilt": "0.12 0.12 0.14 1.0",
-    "motor_cart": "0.12 0.12 0.14 1.0",
+MATERIAL_DEFAULT_RGBA: dict[str, str] = {
+    "PETG_GF": "0.20 0.24 0.29 1.0",
+    "PLA_MATTE": "0.86 0.85 0.82 1.0",
+    "Al_6061_T6": "0.74 0.78 0.84 1.0",
+    "BLDC_COTS_EQ": "0.12 0.12 0.14 1.0",
+    "STEEL_304": "0.55 0.58 0.63 1.0",
+    "BRASS_C360": "0.85 0.65 0.13 1.0",
 }
 
 
@@ -96,7 +92,7 @@ def _fmt_fullinertia(mat: np.ndarray) -> str:
 def _part_rgba(part: dict[str, Any]) -> str:
     if "color_rgba" in part:
         return " ".join(f"{float(c):.2f}" for c in part["color_rgba"])
-    return DEFAULT_RGBA.get(str(part["name"]), "0.60 0.65 0.70 1.0")
+    return MATERIAL_DEFAULT_RGBA.get(str(part.get("material", "")), "0.60 0.65 0.70 1.0")
 
 
 def _add_link_geoms(

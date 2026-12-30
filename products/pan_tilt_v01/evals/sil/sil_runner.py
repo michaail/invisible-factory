@@ -8,14 +8,18 @@ motion profiles and 5 fault-injection scenarios defined in `spec/requirements.ya
 from __future__ import annotations
 
 import ctypes
-import json
 import math
-import tempfile
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from factory.icd.validator import compute_sha256, load_and_validate_icd
+from factory.evals.sil_harness import (
+    SilIssue,
+    compute_step_metrics,
+    load_overload_mujoco_model,
+    verify_stage6_report,
+    write_traceability_report,
+)
+from factory.icd.validator import load_and_validate_icd
 from factory.software_checks.verify import build_native_sil_library, load_product_pb2
 
 CTRL_MODE_DISABLED = 0
@@ -64,12 +68,6 @@ class PanTiltOutputs(ctypes.Structure):
     ]
 
 
-@dataclass(frozen=True)
-class SilIssue:
-    scenario_id: str
-    message: str
-
-
 def _load_sil_lib(repo_root: Path) -> ctypes.CDLL:
     lib_path = build_native_sil_library(repo_root)
     lib = ctypes.CDLL(str(lib_path))
@@ -86,19 +84,11 @@ def _compute_step_metrics(
     target_deg: float,
     band_deg: float = 1.0,
 ) -> dict[str, float]:
-    peak = max(values_deg)
-    overshoot_pct = max(0.0, (peak - target_deg) / max(abs(target_deg), 1e-6) * 100.0)
-    steady_err_deg = abs(values_deg[-1] - target_deg)
-
-    # Last timestamp outside settling band (+-band_deg)
-    settling_ms = 0.0
-    for t_ms, val in zip(times_ms, values_deg, strict=True):
-        if abs(val - target_deg) > band_deg:
-            settling_ms = t_ms
+    m = compute_step_metrics(times_ms, values_deg, target_deg, band=band_deg)
     return {
-        "settling_time_ms": round(settling_ms, 2),
-        "overshoot_pct": round(overshoot_pct, 2),
-        "steady_state_error_deg": round(steady_err_deg, 4),
+        "settling_time_ms": m["settling_time_ms"],
+        "overshoot_pct": m["overshoot_pct"],
+        "steady_state_error_deg": m["steady_state_error"],
     }
 
 
@@ -161,13 +151,13 @@ def run_sil_eval_suite(repo_root: Path) -> tuple[dict[str, Any], list[SilIssue]]
     max_tau_tilt = 0.0
     faults_nom1 = 0
 
-    from cloud.twin.mcap_logger import PanTiltMcapRecorder, write_step_response_svg
+    from cloud.twin.mcap_logger import FactoryMcapRecorder, write_step_response_svg
 
     pb: Any = load_product_pb2(repo_root)
     mcap_path = repo_root / "artifacts/sim/sil_step_response.mcap"
-    rec: PanTiltMcapRecorder | None = None
-    if PanTiltMcapRecorder.is_available():
-        rec = PanTiltMcapRecorder(mcap_path, topic_prefix=f"/{icd.product_metadata.id}")
+    rec: FactoryMcapRecorder | None = None
+    if FactoryMcapRecorder.is_available():
+        rec = FactoryMcapRecorder(mcap_path, topic_prefix=f"/{icd.product_metadata.id}")
         rec.__enter__()
 
     try:
@@ -399,22 +389,9 @@ def run_sil_eval_suite(repo_root: Path) -> tuple[dict[str, Any], list[SilIssue]]
     # --------------------------------------------------------------------------
     # EVAL-FLT-05: +20% Payload (0.60 kg) + +20% Friction/Damping Domain Randomization (R-09)
     # --------------------------------------------------------------------------
-    with tempfile.TemporaryDirectory() as tmpdir:
-        ov_mjcf = compile_mjcf(
-            repo_root,
-            payload_mass_kg=icd.kinematic_chain.payload_profile.overload_mass_kg,
-            out_mjcf=Path(tmpdir) / "robot_overload.mjcf",
-        )
-        # Rebase meshdir to absolute artifacts/mcad path for temporary MJCF
-        xml_txt = ov_mjcf.read_text(encoding="utf-8").replace(
-            'meshdir="../mcad"',
-            f'meshdir="{(repo_root / "artifacts/mcad").as_posix()}"',
-        )
-        ov_mjcf.write_text(xml_txt, encoding="utf-8")
-        ov_model = mujoco.MjModel.from_xml_path(str(ov_mjcf))
-        # Apply +20% damping & friction domain randomization
-        ov_model.dof_damping[:] *= 1.20
-        ov_model.dof_frictionloss[:] *= 1.20
+    with load_overload_mujoco_model(
+        repo_root, icd.kinematic_chain.payload_profile.overload_mass_kg
+    ) as ov_model:
         ov_data = mujoco.MjData(ov_model)
         lib.sil_init()
         ov_out = PanTiltOutputs()
@@ -450,36 +427,17 @@ def run_sil_eval_suite(repo_root: Path) -> tuple[dict[str, Any], list[SilIssue]]
                 SilIssue("EVAL-FLT-05", f"+20% overload failed: {results['EVAL-FLT-05']}")
             )
 
-    report: dict[str, Any] = {
-        "schema_version": "cpf.traceability_report/v0.1",
-        "product_id": icd.product_metadata.id,
-        "source_icd_sha256": compute_sha256(repo_root / "spec/icd.yaml"),
-        "sil_mode": "host_compiled_hal_with_mujoco",
-        "scenarios_total": len(results),
-        "scenarios_passed": sum(1 for v in results.values() if v["passed"]),
-        "all_passed": len(issues) == 0,
-        "scenarios": results,
-    }
-    report_path = repo_root / "artifacts/sim/traceability_report.json"
-    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    report = write_traceability_report(
+        repo_root,
+        product_id=icd.product_metadata.id,
+        sil_mode="host_compiled_hal_with_mujoco",
+        scenarios=results,
+        issues=issues,
+    )
     return report, issues
 
 
-def verify_stage6_report(repo_root: Path) -> tuple[dict[str, Any], list[SilIssue]]:
-    """Verify committed Stage 6 traceability report freshness and 100% pass status."""
-    report_path = repo_root / "artifacts/sim/traceability_report.json"
-    if not report_path.is_file():
-        return {}, [
-            SilIssue("MISSING_REPORT", "artifacts/sim/traceability_report.json missing; run SiL")
-        ]
-    report: dict[str, Any] = json.loads(report_path.read_text(encoding="utf-8"))
-    expected_sha = compute_sha256(repo_root / "spec/icd.yaml")
-    issues: list[SilIssue] = []
-    if report.get("source_icd_sha256") != expected_sha:
-        issues.append(SilIssue("STALE_REPORT", "traceability_report.json SHA != spec/icd.yaml"))
-    if not report.get("all_passed", False):
-        issues.append(SilIssue("SIL_FAILED", "One or more Stage 6 SiL scenarios failed"))
-    return report, issues
+_ = verify_stage6_report
 
 
 def run_hil_dry_run_checks(product_root: Path) -> dict[str, dict[str, Any]]:

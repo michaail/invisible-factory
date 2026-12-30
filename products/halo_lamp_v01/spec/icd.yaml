@@ -1,0 +1,231 @@
+# ==============================================================================
+# CANONICAL INTERFACE CONTROL DOCUMENT (SSOT) — halo_lamp_v01
+# ==============================================================================
+# Multi-Domain Proof Point (`PR-4.5`): 0-DOF Brownfield Designer Smart Lamp
+# Domain Profile: smart-lighting | MCAD Mode: brownfield_assisted (immutable designer shell)
+
+apiVersion: cpf.icd/v0.1
+kind: InterfaceControlDocument
+
+canonical_units:
+  length: mm
+  mass: kg
+  angle: deg
+  torque: Nm
+  force: N
+  voltage: V
+  current: A
+  frequency: Hz
+
+product_metadata:
+  id: halo_lamp_v01
+  name: "Halo Spiral Addressable LED Architectural Desk Lamp (Brownfield CAD)"
+  version: "0.1.0"
+  target_environment: "indoor_living_space_15_to_30C"
+  safety_class: "class_3_selv_5v_usb_c"
+  mcad_ownership_mode: "brownfield_assisted"
+  ecad_ownership_mode: "human_authored"
+  domain_profile: "smart-lighting"
+  topology: "static_0dof_luminaire"
+
+mechanical_interfaces:
+  envelope_mm:
+    x: 160.0
+    y: 160.0
+    z: 200.0
+  mass_budget_kg: 0.85
+  mounting_patterns:
+    - id: controller_pcb_mount
+      standard: "4x_M2_5_tray_bosses"
+      bolt_circle_or_pitch_mm: 40.0
+      hole_diameter_mm: 2.7
+      hole_count: 4
+      surface_frame: "MNT_controller_pcb"
+  keep_out_zones:
+    - id: pcb_rf_antenna_keepout
+      description: "ESP32-S3 2.4 GHz Wi-Fi/Matter antenna keep-out inside lamp base"
+      center_mm: [22.0, 0.0, 14.0]
+      size_mm: [18.0, 16.0, 14.0]
+      restricted_domains: ["mcad_metal", "ecad_copper"]
+  link_parameters:
+    pcb_outline_mm:
+      x: 56.0
+      y: 42.0
+      z: 1.6
+    collision_hull_prefix: "COL_"
+    joint_frame_prefix: "JNT_"
+
+kinematic_chain:
+  degrees_of_freedom: 0
+  cycle_time_s: 1.0
+  joints: []
+  motion_limits: {}
+  target_workspace:
+    joint_sweeps: {}
+    sample_grid_points: 1
+    allow_self_collision: false
+  payload_profile:
+    nominal_mass_kg: 0.0
+    overload_factor: 1.0
+    overload_mass_kg: 0.0
+    com_offset_mm: [0.0, 0.0, 0.0]
+    bounding_box_mm: [1.0, 1.0, 1.0]
+
+electrical_architecture:
+  power_budget_w: 12.5
+  derating_policy:
+    min_voltage_margin_pct: 30.0
+    min_current_margin_pct: 25.0
+    min_power_margin_pct: 25.0
+  power_rails:
+    - id: VLED_5V
+      nominal_v: 5.0
+      min_v: 4.65
+      max_v: 5.35
+      transient_clamp_max_v: 5.8
+      max_current_a: 2.5
+      protection: "USB-C_PD_5V_3A_efuse_and_SMBJ5V0A_TVS"
+    - id: VLOGIC_3V3
+      nominal_v: 3.3
+      min_v: 3.15
+      max_v: 3.45
+      transient_clamp_max_v: 3.6
+      max_current_a: 0.8
+      protection: "TLV75533_LDO_with_UVLO"
+  buses:
+    - id: I2C_SYS
+      protocol: i2c
+      mcu_peripheral: I2C0
+      frequency_hz: 400000
+      rail: VLOGIC_3V3
+      devices:
+        - id: bus_power_monitor
+          part: "INA226"
+          address: "0x40"
+        - id: shell_temp_sensor
+          part: "TMP117"
+          address: "0x48"
+    - id: USB_DIAG
+      protocol: usb_cdc_jtag
+      mcu_peripheral: USB_SERIAL_JTAG
+      frequency_hz: 12000000
+      rail: VLOGIC_3V3
+      devices:
+        - id: host_console
+          role: flash_and_diagnostics
+  actuator_drivers: []
+  pin_assignments:
+    mcu: "ESP32-S3-WROOM-1"
+    reserved_system_pins: [0, 3, 26, 27, 28, 29, 30, 31, 32, 45, 46]
+    pins:
+      - signal: LED_DATA_OUT
+        gpio: 4
+        direction: out
+        net_name: "NET_LED_DATA_OUT"
+        subsystem: led_driver
+      - signal: LED_PWR_EN
+        gpio: 5
+        direction: out
+        net_name: "NET_LED_PWR_EN"
+        subsystem: led_driver
+      - signal: SYS_I2C_SDA
+        gpio: 15
+        direction: bidir
+        net_name: "NET_I2C_SDA"
+        subsystem: I2C_SYS
+      - signal: SYS_I2C_SCL
+        gpio: 16
+        direction: out
+        net_name: "NET_I2C_SCL"
+        subsystem: I2C_SYS
+      - signal: USB_D_MINUS
+        gpio: 19
+        direction: bidir
+        net_name: "NET_USB_DN"
+        subsystem: USB_DIAG
+      - signal: USB_D_PLUS
+        gpio: 20
+        direction: bidir
+        net_name: "NET_USB_DP"
+        subsystem: USB_DIAG
+      - signal: ESTOP_SENSE_IN
+        gpio: 21
+        direction: in
+        net_name: "NET_ESTOP_N"
+        subsystem: safety
+      - signal: STATUS_LED
+        gpio: 48
+        direction: out
+        net_name: "NET_STATUS_LED"
+        subsystem: diagnostics
+  safety_interlocks:
+    - id: thermal_polymer_guard
+      trigger: "shell_temp_c > 44.0 C"
+      action: "blank_led_pixels_and_cut_vled_fet"
+      max_response_ms: 50.0
+    - id: vled_brownout_uvlo
+      trigger: "vled_5v < 4.65 V"
+      action: "blank_led_pixels_and_latch_brownout_fault"
+      max_response_ms: 20.0
+    - id: hardware_cutoff_switch
+      trigger: "ESTOP_SENSE_IN == LOW"
+      action: "disable_vled_power_gate_immediately"
+      max_response_ms: 10.0
+
+software_contracts:
+  telemetry_schema_ref: "spec/contracts/telemetry.proto#halo_lamp.v1.TelemetryFrame"
+  command_schema_ref: "spec/contracts/telemetry.proto#halo_lamp.v1.CommandFrame"
+  control_loop_hz: 60.0
+  telemetry_publish_hz: 10.0
+  can_heartbeat_timeout_ms: 1000.0
+  fault_codes:
+    - code: 0
+      name: FAULT_NONE
+      severity: info
+      latching: false
+    - code: 1
+      name: FAULT_LED_OVERCURRENT
+      severity: critical
+      latching: true
+    - code: 3
+      name: FAULT_BUS_BROWNOUT
+      severity: error
+      latching: true
+    - code: 5
+      name: FAULT_THERMAL_LIMIT
+      severity: critical
+      latching: true
+    - code: 7
+      name: FAULT_HARDWARE_ESTOP
+      severity: critical
+      latching: true
+
+verification_targets:
+  max_torque_utilization_pct: 70.0
+  min_fea_safety_factor: 2.0
+  max_settling_time_ms: 500.0
+  max_overshoot_pct: 5.0
+  max_steady_state_error:
+    value: 1.0
+    unit: mm
+
+extensions:
+  lighting:
+    abl_current_limit_a: 1.2
+    ambient_temp_c: 25.0
+    max_shell_temp_c: 44.0
+    thermal_convection_w_m2_k: 9.0
+    led_heat_fraction: 0.75
+    logic_quiescent_w: 0.7
+    led_channels:
+      - id: main_spiral
+        led_type: "SK6812_RGBW"
+        cad_channel_anchor: "CHN_spiral_led_rib"
+        supply_rail: "VLED_5V"
+        data_signal: "LED_DATA_OUT"
+        pixel_count: 22
+        pixels_per_meter: 60.0
+        max_ma_per_pixel: 60.0
+        power_injection_points: 1
+        strip_ohm_per_m: 0.14
+        max_voltage_drop_pct: 5.0

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 from pathlib import Path
 from typing import Annotated
 
@@ -24,10 +23,12 @@ from factory.iterate.engine import (
     run_product_iteration,
 )
 from factory.mcad_checks.verify import verify_stage2_mcad
+from factory.plugins.profiles import resolve_domain_profile, resolve_geometry_provider_id
+from factory.plugins.registry import get_default_registry
 from factory.scaffold import TopologyKind, scaffold_product
 from factory.sim.calibrate import run_calibration_from_file
 from factory.sim.dynamics_and_fea import (
-    run_tilt_bracket_linear_fea,
+    run_linear_static_fea,
     run_workspace_and_inverse_dynamics,
     verify_stage3_sim,
 )
@@ -35,8 +36,6 @@ from factory.software_checks.verify import verify_stage5_software
 from factory.workspace import (
     ProductContext,
     discover_products,
-    load_product_mcad_module,
-    load_product_sil_runner,
     resolve_product,
 )
 
@@ -330,20 +329,32 @@ def mcad_build(
     ] = None,
     repo_root: Annotated[Path | None, typer.Option("--root", help="Repository root path")] = None,
 ) -> None:
-    """Build product STEP/STL/GLB/COL_* geometry and mass_properties.json via build123d."""
+    """Build or ingest product MCAD via the product's resolved Stage 2 `GeometryProvider`."""
     ctx = _ctx(repo_root, product)
+    icd, _, s1_issues = load_and_validate_icd(ctx.icd_path, repo_root=ctx.product_root)
+    if s1_issues:
+        console.print(f"[red]Stage 1 invalid:[/red] {s1_issues[0].message}")
+        raise typer.Exit(code=1)
+
+    provider_id = resolve_geometry_provider_id(icd)
+    provider = get_default_registry().get_geometry(provider_id)
     try:
-        mcad_mod = load_product_mcad_module(ctx.product_root)
+        manifest, geo_issues = provider.build_or_ingest(ctx.product_root)
     except ImportError as exc:
         console.print(
-            f"[red]build123d is required for `factory mcad build`:[/red] {exc}\n"
+            f"[red]Geometry provider '{provider_id}' missing dependency:[/red] {exc}\n"
             "Run inside the Verification Docker container or install `--extra mcad`."
         )
         raise typer.Exit(code=1) from exc
 
-    manifest = mcad_mod.build_and_export(ctx.product_root)
+    if geo_issues:
+        console.print(f"[red]MCAD ({provider_id}) reported {len(geo_issues)} issue(s):[/red]")
+        for item in geo_issues:
+            console.print(f"  - [{item.category}] {item.message}")
+        raise typer.Exit(code=1)
+
     console.print(
-        f"[green]MCAD built[/green] {manifest['product_id']}: "
+        f"[green]MCAD built ({provider_id})[/green] {manifest['product_id']}: "
         f"{len(manifest['parts'])} parts, dry_mass={manifest['total_dry_mass_kg']:.3f} kg "
         f"(budget {manifest['mass_budget_kg']:.2f} kg), "
         f"interferences={len(manifest['interferences'])}."
@@ -357,29 +368,47 @@ def sim_run(
     ] = None,
     skip_fea: Annotated[
         bool,
-        typer.Option("--skip-fea", help="Run MuJoCo reachability/dynamics without CalculiX FEA."),
+        typer.Option("--skip-fea", help="Skip CalculiX FEA backend."),
     ] = False,
     repo_root: Annotated[Path | None, typer.Option("--root", help="Repository root path")] = None,
 ) -> None:
-    """Compile robot.mjcf, run MuJoCo workspace & inverse dynamics, and solve CalculiX FEA."""
+    """Run all Stage 3 `PhysicsBackendPlugin` analyses active for the product's DomainProfile."""
     ctx = _ctx(repo_root, product)
-    sizing = run_workspace_and_inverse_dynamics(ctx.product_root)
-    ws = sizing["workspace_check"]
-    console.print(
-        f"[green]MuJoCo Sim complete ({ctx.product_id}):[/green] "
-        f"reachability={ws['reachability_pct']:.1f}% "
-        f"(collisions={ws['self_collision_count']}), "
-        f"max_effort_util={sizing['max_torque_utilization_pct']:.1f}%, "
-        f"peak_power={sizing['power_estimate']['peak_electrical_w']:.1f} W."
-    )
-    if not skip_fea:
-        fea = run_tilt_bracket_linear_fea(ctx.product_root)
-        console.print(
-            f"[green]CalculiX FEA complete ({ctx.product_id}):[/green] {fea['part']} "
-            f"max_vm={fea['max_von_mises_mpa']:.2f} MPa, "
-            f"max_disp={fea['max_displacement_mm']:.4f} mm, "
-            f"SF={fea['safety_factor']:.2f} (target >= {fea['target_min_safety_factor']:.1f})."
-        )
+    icd, _, s1_issues = load_and_validate_icd(ctx.icd_path, repo_root=ctx.product_root)
+    if s1_issues:
+        console.print(f"[red]Stage 1 invalid:[/red] {s1_issues[0].message}")
+        raise typer.Exit(code=1)
+
+    profile = resolve_domain_profile(icd)
+    reg = get_default_registry()
+    for backend_id in profile.physics_backend_ids:
+        if skip_fea and backend_id == "calculix_linear_fea":
+            continue
+        if backend_id == "mujoco_kinematics":
+            sizing = run_workspace_and_inverse_dynamics(ctx.product_root)
+            ws = sizing["workspace_check"]
+            console.print(
+                f"[green]MuJoCo Sim complete ({ctx.product_id}):[/green] "
+                f"reachability={ws['reachability_pct']:.1f}% "
+                f"(collisions={ws['self_collision_count']}), "
+                f"max_effort_util={sizing['max_torque_utilization_pct']:.1f}%, "
+                f"peak_power={sizing['power_estimate']['peak_electrical_w']:.1f} W."
+            )
+        elif backend_id == "calculix_linear_fea":
+            fea = run_linear_static_fea(ctx.product_root)
+            console.print(
+                f"[green]CalculiX FEA complete ({ctx.product_id}):[/green] {fea['part']} "
+                f"max_vm={fea['max_von_mises_mpa']:.2f} MPa, "
+                f"max_disp={fea['max_displacement_mm']:.4f} mm, "
+                f"SF={fea['safety_factor']:.2f} (target >= {fea['target_min_safety_factor']:.1f})."
+            )
+        elif backend_id in reg.physics_backends:
+            rep = reg.get_physics(backend_id).run_analysis(ctx.product_root, icd)
+            if not rep.passed:
+                for gi in rep.issues:
+                    console.print(f"[red]  - [{gi.category}][/red] {gi.message}")
+                raise typer.Exit(code=1)
+            console.print(f"[green]Physics backend '{backend_id}' PASS ({ctx.product_id}).[/green]")
 
 
 @sim_app.command("calibrate")
@@ -507,20 +536,26 @@ def eval_sil(
     ] = None,
     repo_root: Annotated[Path | None, typer.Option("--root", help="Repository root path")] = None,
 ) -> None:
-    """Run Stage 6 closed-loop MuJoCo + native C HAL SiL evaluation suite."""
+    """Run Stage 6 closed-loop SiL evaluation suite via the product's `EvalRunnerPlugin`."""
     ctx = _ctx(repo_root, product)
-    sil_mod = load_product_sil_runner(ctx.product_root)
-    report, sil_issues = sil_mod.run_sil_eval_suite(ctx.product_root)
-    if sil_issues:
+    icd, _, s1_issues = load_and_validate_icd(ctx.icd_path, repo_root=ctx.product_root)
+    if s1_issues:
+        console.print(f"[red]Stage 1 invalid:[/red] {s1_issues[0].message}")
+        raise typer.Exit(code=1)
+    profile = resolve_domain_profile(icd)
+    runner = get_default_registry().get_eval(profile.eval_runner_id)
+    rep = runner.run_sil_suite(ctx.product_root, icd)
+    if not rep.passed:
         console.print(
-            f"[red]Stage 6 SiL ({ctx.product_id}) failed with {len(sil_issues)} issue(s):[/red]"
+            f"[red]Stage 6 SiL ({ctx.product_id}) failed with {len(rep.issues)} issue(s):[/red]"
         )
-        for item in sil_issues:
-            console.print(f"  - [{item.scenario_id}] {item.message}")
+        for item in rep.issues:
+            console.print(f"  - [{item.category}] {item.message}")
         raise typer.Exit(code=1)
     console.print(
-        f"[green]Stage 6 SiL PASS ({ctx.product_id}):[/green] {report['scenarios_passed']}/"
-        f"{report['scenarios_total']} nominal & fault scenarios passed."
+        f"[green]Stage 6 SiL PASS ({ctx.product_id}):[/green] "
+        f"{rep.metrics.get('scenarios_passed', 0)}/{rep.metrics.get('scenarios_total', 0)} "
+        "nominal & fault scenarios passed."
     )
 
 
@@ -600,13 +635,23 @@ def _verify_single_product(
             for sim_issue in sim_issues:
                 console.print(f"  - [{sim_issue.category}] {sim_issue.message}")
             raise typer.Exit(code=1)
-        sz = sim_res["sizing"]
-        fea = sim_res["fea"]
-        console.print(
-            f"[green]Stage 3 PASS ({ctx.product_id}):[/green] 100% workspace reachable "
-            f"(0 collisions), effort_util={sz['max_torque_utilization_pct']:.1f}%, "
-            f"FEA SF={fea['safety_factor']:.2f}."
-        )
+        if "sizing" in sim_res and "fea" in sim_res:
+            sz = sim_res["sizing"]
+            fea = sim_res["fea"]
+            console.print(
+                f"[green]Stage 3 PASS ({ctx.product_id}):[/green] 100% workspace reachable "
+                f"(0 collisions), effort_util={sz['max_torque_utilization_pct']:.1f}%, "
+                f"FEA SF={fea['safety_factor']:.2f}."
+            )
+        elif "thermal" in sim_res:
+            th = sim_res["thermal"]
+            console.print(
+                f"[green]Stage 3 PASS ({ctx.product_id}):[/green] enclosed thermal "
+                f"T_wall={th['estimated_shell_temp_c']:.1f} C <= "
+                f"{th['max_allowed_temp_c']:.1f} C (P_diss={th['total_dissipated_w']:.2f} W)."
+            )
+        else:
+            console.print(f"[green]Stage 3 PASS ({ctx.product_id}).[/green]")
         if stage == 3:
             return
     if stage is None or stage == 4:
@@ -643,21 +688,21 @@ def _verify_single_product(
         if stage == 5:
             return
     if stage is None or stage == 6:
-        sil_mod = load_product_sil_runner(ctx.product_root)
-        if importlib.util.find_spec("mujoco") is not None:
-            sil_report, sil_issues = sil_mod.run_sil_eval_suite(ctx.product_root)
-        else:
-            sil_report, sil_issues = sil_mod.verify_stage6_report(ctx.product_root)
-        if sil_issues:
+        icd, _, _ = load_and_validate_icd(ctx.icd_path, repo_root=ctx.product_root)
+        profile = resolve_domain_profile(icd)
+        runner = get_default_registry().get_eval(profile.eval_runner_id)
+        rep = runner.run_sil_suite(ctx.product_root, icd)
+        if not rep.passed:
             console.print(
-                f"[red]Stage 6 ({ctx.product_id}) failed with {len(sil_issues)} issue(s):[/red]"
+                f"[red]Stage 6 ({ctx.product_id}) failed with {len(rep.issues)} issue(s):[/red]"
             )
-            for sil_issue in sil_issues:
-                console.print(f"  - [{sil_issue.scenario_id}] {sil_issue.message}")
+            for sil_issue in rep.issues:
+                console.print(f"  - [{sil_issue.category}] {sil_issue.message}")
             raise typer.Exit(code=1)
         console.print(
-            f"[green]Stage 6 PASS ({ctx.product_id}):[/green] {sil_report['scenarios_passed']}/"
-            f"{sil_report['scenarios_total']} SiL nominal & fault-injection evals passed."
+            f"[green]Stage 6 PASS ({ctx.product_id}):[/green] "
+            f"{rep.metrics.get('scenarios_passed', 0)}/{rep.metrics.get('scenarios_total', 0)} "
+            "SiL nominal & fault-injection evals passed."
         )
 
 

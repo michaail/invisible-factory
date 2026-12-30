@@ -15,23 +15,23 @@ from pathlib import Path
 from typing import Any
 
 from factory.icd.validator import load_and_validate_icd
-from factory.workspace import load_product_sil_runner
+from factory.plugins.profiles import resolve_domain_profile
+from factory.plugins.registry import get_default_registry
 
 MATERIAL_COLORS_RGBA: dict[str, tuple[int, int, int, int]] = {
     "PETG_GF": (51, 61, 74, 255),
+    "PLA_MATTE": (220, 216, 208, 225),
     "Al_6061_T6": (190, 198, 210, 255),
     "BLDC_COTS_EQ": (31, 31, 36, 255),
     "STEEL_304": (140, 148, 160, 255),
     "BRASS_C360": (218, 165, 32, 255),
 }
 
-PART_ACCENT_RGBA: dict[str, tuple[int, int, int, int]] = {
-    "tilt_bracket": (56, 133, 214, 255),
-    "payload_plate": (230, 122, 41, 255),
-    "cart_carriage": (56, 133, 214, 255),
-    "pendulum_rod": (230, 122, 41, 255),
-    "pendulum_bob": (218, 165, 32, 255),
-}
+LINK_ACCENT_PALETTE: tuple[tuple[int, int, int, int], ...] = (
+    (56, 133, 214, 255),
+    (230, 122, 41, 255),
+    (41, 173, 133, 255),
+)
 
 
 def _quat_from_axis_angle(axis: list[float], rad: float) -> tuple[float, float, float, float]:
@@ -51,11 +51,10 @@ def run_viser_digital_twin(
     headless_steps: int | None = None,
 ) -> dict[str, Any]:
     """Launch the interactive Viser 3D digital twin for any product workspace."""
-    import mujoco  # type: ignore[import-not-found]
     import trimesh  # type: ignore[import-not-found]
     import viser  # type: ignore[import-not-found]
 
-    from cloud.twin.mcap_logger import PanTiltMcapRecorder
+    from cloud.twin.mcap_logger import FactoryMcapRecorder
 
     icd, _req, issues = load_and_validate_icd(
         product_root / "spec/icd.yaml", repo_root=product_root
@@ -63,18 +62,35 @@ def run_viser_digital_twin(
     if issues:
         raise RuntimeError(f"ICD invalid for {product_root}: {issues[0].message}")
 
-    mjcf_path = product_root / "artifacts/sim/robot.mjcf"
+    profile = resolve_domain_profile(icd)
+    eval_plugin = get_default_registry().get_eval(profile.eval_runner_id)
+    controller = eval_plugin.create_viser_bridge(product_root, icd)
+
     mcad_dir = product_root / "artifacts/mcad"
     mp: dict[str, Any] = json.loads((mcad_dir / "mass_properties.json").read_text(encoding="utf-8"))
+    joints = icd.kinematic_chain.joints
 
-    sil_mod = load_product_sil_runner(product_root)
-    controller = sil_mod.create_twin_controller(product_root)
+    # 0-DOF non-kinematic products (e.g., smart-lighting) run without MuJoCo
+    if not joints:
+        return _run_static_domain_viser_twin(
+            product_root=product_root,
+            icd=icd,
+            mp=mp,
+            controller=controller,
+            host=host,
+            port=port,
+            record_mcap=record_mcap,
+            headless_steps=headless_steps,
+        )
+
+    import mujoco  # type: ignore[import-not-found]
+
+    mjcf_path = product_root / "artifacts/sim/robot.mjcf"
     model = mujoco.MjModel.from_xml_path(str(mjcf_path))
     data = mujoco.MjData(model)
     dt = float(model.opt.timestep)
 
     # Seed small initial tilt on passive/underactuated joints so live balance is visible immediately
-    joints = icd.kinematic_chain.joints
     has_passive = any(not j.actuated for j in joints)
     for idx, j in enumerate(joints):
         if not j.actuated and j.type == "revolute":
@@ -94,13 +110,14 @@ def run_viser_digital_twin(
     )
     server.scene.add_grid("/grid", width=grid_span, height=grid_span, cell_size=0.05)
 
-    def _load_mm_mesh(part_rec: dict[str, Any]) -> Any:
+    def _load_mm_mesh(part_rec: dict[str, Any], link_idx: int = 0) -> Any:
         name = str(part_rec["name"])
         mesh = trimesh.load_mesh(str(mcad_dir / f"{name}.stl"))
         mesh.apply_scale(0.001)
-        rgba = PART_ACCENT_RGBA.get(
-            name, MATERIAL_COLORS_RGBA.get(str(part_rec.get("material", "")), (160, 170, 185, 255))
-        )
+        if link_idx > 0 and str(part_rec.get("material", "")) == "Al_6061_T6":
+            rgba = LINK_ACCENT_PALETTE[(link_idx - 1) % len(LINK_ACCENT_PALETTE)]
+        else:
+            rgba = MATERIAL_COLORS_RGBA.get(str(part_rec.get("material", "")), (160, 170, 185, 255))
         mesh.visual.face_colors = rgba
         return mesh
 
@@ -110,14 +127,14 @@ def run_viser_digital_twin(
 
     # Mount static base parts
     for p in parts_by_link.get("base", []):
-        server.scene.add_mesh_trimesh(f"/base/{p['name']}", _load_mm_mesh(p))
+        server.scene.add_mesh_trimesh(f"/base/{p['name']}", _load_mm_mesh(p, link_idx=0))
 
     # Build kinematic joint frame hierarchy dynamically from ICD
     link_path_map: dict[str, str] = {"base": "/base"}
     link_origin_m: dict[str, tuple[float, float, float]] = {"base": (0.0, 0.0, 0.0)}
     joint_frames: list[tuple[Any, Any, tuple[float, float, float]]] = []
 
-    for j in joints:
+    for j_idx, j in enumerate(joints):
         parent_path = link_path_map.get(j.parent_link, "/base")
         p_orig = link_origin_m.get(j.parent_link, (0.0, 0.0, 0.0))
         j_orig = (j.origin_mm[0] / 1000.0, j.origin_mm[1] / 1000.0, j.origin_mm[2] / 1000.0)
@@ -136,7 +153,7 @@ def run_viser_digital_twin(
         for p in parts_by_link.get(j.child_link, []):
             server.scene.add_mesh_trimesh(
                 f"{frame_path}/{p['name']}",
-                _load_mm_mesh(p),
+                _load_mm_mesh(p, link_idx=j_idx + 1),
                 position=(-j_orig[0], -j_orig[1], -j_orig[2]),
             )
 
@@ -208,9 +225,11 @@ def run_viser_digital_twin(
         auto_toggle.value = False
         for j in joints:
             if j.id in sliders:
-                sliders[j.id].value = 80.0 if j.type == "prismatic" else (
-                    90.0 if j.id == "pan" else 45.0
-                )
+                lim = icd.kinematic_chain.motion_limits[j.id]
+                if j.type == "prismatic":
+                    sliders[j.id].value = round(0.45 * float(lim.max_mm or 150.0), 1)
+                else:
+                    sliders[j.id].value = round(0.50 * float(lim.max_deg or 90.0), 1)
 
     if btn_push is not None:
 
@@ -227,9 +246,9 @@ def run_viser_digital_twin(
         can_loss_cb.value = False
         state_flags["clear"] = True
 
-    recorder: PanTiltMcapRecorder | None = None
-    if record_mcap is not None and PanTiltMcapRecorder.is_available():
-        recorder = PanTiltMcapRecorder(record_mcap, topic_prefix=f"/{icd.product_metadata.id}")
+    recorder: FactoryMcapRecorder | None = None
+    if record_mcap is not None and FactoryMcapRecorder.is_available():
+        recorder = FactoryMcapRecorder(record_mcap, topic_prefix=f"/{icd.product_metadata.id}")
         recorder.__enter__()
 
     seq = 0
@@ -321,5 +340,111 @@ def run_viser_digital_twin(
         "product_id": icd.product_metadata.id,
         "steps_executed": total_steps,
         "frames_published": seq,
+        "mcap_recorded": str(record_mcap) if recorder is not None else None,
+    }
+
+
+def _run_static_domain_viser_twin(
+    *,
+    product_root: Path,
+    icd: Any,
+    mp: dict[str, Any],
+    controller: Any,
+    host: str,
+    port: int,
+    record_mcap: Path | None,
+    headless_steps: int | None,
+) -> dict[str, Any]:
+    """Interactive 3D Viser digital twin for 0-DOF products (e.g., brownfield smart-lighting)."""
+    import numpy as np
+    import trimesh  # type: ignore[import-not-found]
+    import viser  # type: ignore[import-not-found]
+
+    from cloud.twin.mcap_logger import FactoryMcapRecorder
+
+    mcad_dir = product_root / "artifacts/mcad"
+    server = viser.ViserServer(host=host, port=port)
+    server.scene.set_up_direction("+z")
+    server.scene.add_grid("/grid", width=0.5, height=0.5, cell_size=0.05)
+
+    for p in mp.get("parts", []):
+        name = str(p["name"])
+        stl_path = mcad_dir / f"{name}.stl"
+        if not stl_path.is_file():
+            continue
+        mesh = trimesh.load_mesh(str(stl_path))
+        mesh.apply_scale(0.001)
+        rgba = MATERIAL_COLORS_RGBA.get(str(p.get("material", "")), (210, 210, 215, 220))
+        mesh.visual.face_colors = rgba
+        server.scene.add_mesh_trimesh(f"/assembly/{name}", mesh)
+
+    with server.gui.add_folder(f"{icd.product_metadata.id} Lighting Console"):
+        brightness_sl = server.gui.add_slider(
+            "Brightness (%)", min=0.0, max=100.0, step=5.0, initial_value=80.0
+        )
+        mode_dd = server.gui.add_dropdown(
+            "Effect Mode",
+            options=("WARM_GLOW", "RAINBOW_WAVE", "DISABLED"),
+            initial_value="WARM_GLOW",
+        )
+    with server.gui.add_folder("Live Telemetry"):
+        telemetry_md = server.gui.add_markdown("Initializing lighting digital twin...")
+
+    # Pre-sample 3D emitter positions along `CHN_*` routing splines from `mass_properties.json`
+    emitter_pts_m = controller.emitter_positions_m(mp)
+    point_cloud = (
+        server.scene.add_point_cloud(
+            "/emitters/leds",
+            points=emitter_pts_m,
+            colors=np.zeros((len(emitter_pts_m), 3), dtype=np.uint8),
+            point_size=0.008,
+        )
+        if len(emitter_pts_m) > 0
+        else None
+    )
+
+    recorder: FactoryMcapRecorder | None = None
+    if record_mcap is not None and FactoryMcapRecorder.is_available():
+        recorder = FactoryMcapRecorder(record_mcap, topic_prefix=f"/{icd.product_metadata.id}")
+        recorder.__enter__()
+
+    dt = 1.0 / max(1.0, float(icd.software_contracts.control_loop_hz))
+    steps = 0
+    frames = 0
+    sim_t = 0.0
+    try:
+        while True:
+            t0 = time.perf_counter()
+            rgb_colors, status = controller.step_lighting(
+                dt=dt,
+                sim_t=sim_t,
+                brightness_pct=float(brightness_sl.value),
+                mode=str(mode_dd.value),
+            )
+            if point_cloud is not None and len(rgb_colors) == len(emitter_pts_m):
+                point_cloud.colors = rgb_colors
+            telemetry_md.content = str(status["markdown"])
+            steps += 1
+            frames += 1
+            sim_t += dt
+            if recorder is not None and hasattr(controller, "build_telemetry_proto"):
+                msg = controller.build_telemetry_proto(sim_t, frames, status)
+                recorder.write_telemetry(msg, int(sim_t * 1e9))
+            if headless_steps is not None and steps >= headless_steps:
+                break
+            elapsed = time.perf_counter() - t0
+            if elapsed < (1.0 / 30.0):
+                time.sleep((1.0 / 30.0) - elapsed)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if recorder is not None:
+            recorder.__exit__(None, None, None)
+        server.stop()
+
+    return {
+        "product_id": icd.product_metadata.id,
+        "steps_executed": steps,
+        "frames_published": frames,
         "mcap_recorded": str(record_mcap) if recorder is not None else None,
     }

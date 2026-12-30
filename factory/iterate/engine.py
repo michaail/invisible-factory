@@ -33,13 +33,18 @@ from factory.icd.compiler import compile_stage1
 from factory.icd.models import IterationLedger, IterationRecord
 from factory.icd.validator import compute_sha256, load_and_validate_icd, load_yaml
 from factory.mcad_checks.verify import verify_stage2_mcad
+from factory.plugins.profiles import (
+    BUILTIN_PROFILES,
+    resolve_domain_profile,
+    resolve_geometry_provider_id,
+)
+from factory.plugins.registry import get_default_registry
 from factory.sim.dynamics_and_fea import (
-    run_tilt_bracket_linear_fea,
+    run_linear_static_fea,
     run_workspace_and_inverse_dynamics,
     verify_stage3_sim,
 )
 from factory.software_checks.verify import verify_stage5_software
-from factory.workspace import load_product_mcad_module, load_product_sil_runner
 
 
 class IterationApprovalRequiredError(PermissionError):
@@ -130,32 +135,27 @@ def _flatten_diff(
 def _map_sections_to_stages_and_gates(
     changed_sections: list[str],
     changed_fields: list[FieldChange],
+    domain_profile_id: str = "mechatronics-motion",
 ) -> tuple[list[int], list[str]]:
     stages: set[int] = {1}
     gates: set[str] = set()
+    profile = BUILTIN_PROFILES.get(domain_profile_id, BUILTIN_PROFILES["mechatronics-motion"])
+    stage_map = profile.impacted_stages_by_section
 
     for sec in changed_sections:
         top = sec.split(".")[0]
-        if top == "mechanical_interfaces":
-            stages.update({1, 2, 3, 6})
-        elif top == "kinematic_chain":
-            stages.update({1, 2, 3, 5, 6})
-        elif top == "electrical_architecture":
-            stages.update({1, 4, 5, 6})
+        if top in stage_map:
+            stages.update(stage_map[top])
+        if top == "electrical_architecture":
             if any(
                 k in sec
                 for k in ("power_rails", "actuator_drivers", "pin_assignments", "buses")
             ):
                 gates.add("commit_pcb_layout_for_high_current_or_rf_nets")
-        elif top == "software_contracts":
-            stages.update({1, 5, 6})
-        elif top == "verification_targets":
-            stages.update({1, 2, 3, 4, 5, 6})
-            # Changing safety/verification targets may relax DRC/ERC/FEA thresholds
-            if any(f.section.startswith("verification_targets") for f in changed_fields):
-                gates.add("waive_drc_erc_or_fea_warning")
-        elif top == "product_metadata":
-            stages.add(1)
+        elif top == "verification_targets" and any(
+            f.section.startswith("verification_targets") for f in changed_fields
+        ):
+            gates.add("waive_drc_erc_or_fea_warning")
 
     return sorted(stages), sorted(gates)
 
@@ -211,7 +211,12 @@ def diff_product_icd(
 
     changes = _flatten_diff(old_data, new_data)
     sections = sorted({c.section for c in changes})
-    stages, gates = _map_sections_to_stages_and_gates(sections, changes)
+    profile_id = str(
+        new_data.get("product_metadata", {}).get("domain_profile", "mechatronics-motion")
+    )
+    stages, gates = _map_sections_to_stages_and_gates(
+        sections, changes, domain_profile_id=profile_id
+    )
     return IcdDiffReport(
         base_icd_sha256=old_sha,
         new_icd_sha256=new_sha,
@@ -348,26 +353,41 @@ def run_product_iteration(
         }
         all_passed = all_passed and s1_ok
 
-        # Stage 2: rebuild MCAD if build123d is installed and stage 2 impacted, then verify
-        if s1_ok and 2 in diff.impacted_stages:
-            if importlib.util.find_spec("build123d") is not None:
-                mcad_mod = load_product_mcad_module(product_root)
-                mcad_mod.build_and_export(product_root)
+        # Stage 2: rebuild/ingest MCAD via resolved GeometryProvider, then verify
+        if s1_ok and 2 in diff.impacted_stages and s1_res is not None:
+            provider_id = resolve_geometry_provider_id(s1_res.icd)
+            rebuilt = False
+            has_b3d = importlib.util.find_spec("build123d") is not None
+            if provider_id == "brownfield_step" or has_b3d:
+                get_default_registry().get_geometry(provider_id).build_or_ingest(product_root)
+                rebuilt = True
             _, s2_issues = verify_stage2_mcad(product_root, rebuild_check=False)
             s2_ok = len(s2_issues) == 0
             stage_results[2] = {
                 "passed": s2_ok,
-                "rebuilt": importlib.util.find_spec("build123d") is not None,
+                "rebuilt": rebuilt,
                 "issues": [f"[{i.category}] {i.message}" for i in s2_issues],
             }
             all_passed = all_passed and s2_ok
 
-        # Stage 3: re-run MuJoCo (+ CalculiX FEA if installed) when impacted
-        if s1_ok and 3 in diff.impacted_stages:
-            if importlib.util.find_spec("mujoco") is not None:
-                run_workspace_and_inverse_dynamics(product_root)
-                if shutil.which("ccx") is not None and importlib.util.find_spec("gmsh") is not None:
-                    run_tilt_bracket_linear_fea(product_root)
+        # Stage 3: re-run active DomainProfile physics backends when impacted
+        if s1_ok and 3 in diff.impacted_stages and s1_res is not None:
+            profile = resolve_domain_profile(s1_res.icd)
+            reg = get_default_registry()
+            for backend_id in profile.physics_backend_ids:
+                if backend_id == "mujoco_kinematics" and importlib.util.find_spec("mujoco"):
+                    run_workspace_and_inverse_dynamics(product_root)
+                elif (
+                    backend_id == "calculix_linear_fea"
+                    and shutil.which("ccx") is not None
+                    and importlib.util.find_spec("gmsh") is not None
+                ):
+                    run_linear_static_fea(product_root)
+                elif (
+                    backend_id not in {"mujoco_kinematics", "calculix_linear_fea"}
+                    and backend_id in reg.physics_backends
+                ):
+                    reg.get_physics(backend_id).run_analysis(product_root, s1_res.icd)
             _, s3_issues = verify_stage3_sim(product_root)
             s3_ok = len(s3_issues) == 0
             stage_results[3] = {
@@ -376,10 +396,17 @@ def run_product_iteration(
             }
             all_passed = all_passed and s3_ok
 
-        # Stage 4: regenerate KiCad schematic, breadboard guide & verify semantic ECAD
+        # Stage 4: regenerate KiCad schematic ONLY when ecad_ownership_mode == "generated" (P4-R03)
         if s1_ok and 4 in diff.impacted_stages:
-            build_kicad_schematic(product_root)
-            build_breadboard_artifacts(product_root, compile_wireviz=True)
+            icd_obj = s1_res.icd if s1_res is not None else None
+            ecad_mode = (
+                icd_obj.product_metadata.ecad_ownership_mode
+                if icd_obj is not None
+                else "generated"
+            )
+            if ecad_mode == "generated":
+                build_kicad_schematic(product_root)
+                build_breadboard_artifacts(product_root, compile_wireviz=True)
             _, s4_issues = verify_stage4_ecad(product_root, run_kicad_cli=True)
             s4_ok = len(s4_issues) == 0
             stage_results[4] = {
@@ -398,19 +425,16 @@ def run_product_iteration(
             }
             all_passed = all_passed and s5_ok
 
-        # Stage 6: closed-loop MuJoCo SiL
-        if s1_ok and 6 in diff.impacted_stages:
-            sil_mod = load_product_sil_runner(product_root)
-            if importlib.util.find_spec("mujoco") is not None:
-                _, s6_issues = sil_mod.run_sil_eval_suite(product_root)
-            else:
-                _, s6_issues = sil_mod.verify_stage6_report(product_root)
-            s6_ok = len(s6_issues) == 0
+        # Stage 6: closed-loop SiL via resolved EvalRunnerPlugin
+        if s1_ok and 6 in diff.impacted_stages and s1_res is not None:
+            profile = resolve_domain_profile(s1_res.icd)
+            runner = get_default_registry().get_eval(profile.eval_runner_id)
+            s6_rep = runner.run_sil_suite(product_root, s1_res.icd)
             stage_results[6] = {
-                "passed": s6_ok,
-                "issues": [f"[{i.scenario_id}] {i.message}" for i in s6_issues],
+                "passed": s6_rep.passed,
+                "issues": [f"[{i.category}] {i.message}" for i in s6_rep.issues],
             }
-            all_passed = all_passed and s6_ok
+            all_passed = all_passed and s6_rep.passed
 
     metrics_after = snapshot_product_metrics(product_root)
     deltas = compute_metric_deltas(metrics_before, metrics_after)

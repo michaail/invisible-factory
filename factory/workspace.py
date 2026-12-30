@@ -38,6 +38,18 @@ class ProductContext:
         return self.product_root / "mcad"
 
     @property
+    def imported_mcad_dir(self) -> Path:
+        return self.product_root / "mcad/imported"
+
+    @property
+    def derived_mcad_dir(self) -> Path:
+        return self.product_root / "mcad/derived"
+
+    @property
+    def geometry_bindings_path(self) -> Path:
+        return self.product_root / "spec/geometry_bindings.yaml"
+
+    @property
     def ecad_dir(self) -> Path:
         return self.product_root / "ecad"
 
@@ -103,7 +115,9 @@ def resolve_product(repo_root: Path, product_id: str | None = None) -> ProductCo
         raise FileNotFoundError(
             f"No products found under {products_dir} or {root / 'spec/icd.yaml'}"
         )
-    default_id = "pan_tilt_v01" if "pan_tilt_v01" in available else available[0]
+    default_id = available[0]
+    if (products_dir / "pan_tilt_v01/spec/icd.yaml").is_file():
+        default_id = "pan_tilt_v01"
     return ProductContext(
         repo_root=root,
         product_id=default_id,

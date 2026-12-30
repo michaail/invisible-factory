@@ -1,0 +1,80 @@
+{
+  "canonical_units": {
+    "angle": "deg",
+    "current": "A",
+    "force": "N",
+    "frequency": "Hz",
+    "length": "mm",
+    "mass": "kg",
+    "torque": "Nm",
+    "voltage": "V"
+  },
+  "envelope_mm": {
+    "x": 160.0,
+    "y": 160.0,
+    "z": 200.0
+  },
+  "joints": [],
+  "keep_out_zones": [
+    {
+      "center_mm": [
+        22.0,
+        0.0,
+        14.0
+      ],
+      "description": "ESP32-S3 2.4 GHz Wi-Fi/Matter antenna keep-out inside lamp base",
+      "id": "pcb_rf_antenna_keepout",
+      "restricted_domains": [
+        "mcad_metal",
+        "ecad_copper"
+      ],
+      "size_mm": [
+        18.0,
+        16.0,
+        14.0
+      ]
+    }
+  ],
+  "link_parameters": {
+    "collision_hull_prefix": "COL_",
+    "joint_frame_prefix": "JNT_",
+    "pcb_outline_mm": {
+      "x": 56.0,
+      "y": 42.0,
+      "z": 1.6
+    }
+  },
+  "mass_budget_kg": 0.85,
+  "mcad_ownership_mode": "brownfield_assisted",
+  "mounting_patterns": [
+    {
+      "bolt_circle_or_pitch_mm": 40.0,
+      "hole_count": 4,
+      "hole_diameter_mm": 2.7,
+      "id": "controller_pcb_mount",
+      "standard": "4x_M2_5_tray_bosses",
+      "surface_frame": "MNT_controller_pcb"
+    }
+  ],
+  "payload_profile": {
+    "attached_link": null,
+    "bounding_box_mm": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "com_offset_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "nominal_mass_kg": 0.0,
+    "overload_factor": 1.0,
+    "overload_mass_kg": 0.0
+  },
+  "product_id": "halo_lamp_v01",
+  "product_version": "0.1.0",
+  "schema_version": "cpf.params/v0.1",
+  "source_icd_sha256": "d2c383fbfb08b5c52fe27c4561e3d551b6c9372905fd3ae2cdd944e9d49fa022",
+  "topology": "static_0dof_luminaire"
+}

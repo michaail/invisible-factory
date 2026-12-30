@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>halo_lamp_controller.kicad_sch</source>
+  </design>
+  <nets>
+    <net code="1" name="/NET_LED_DATA_OUT"><node ref="U1" pin="GPIO4"/></net>
+    <net code="2" name="/NET_LED_PWR_EN"><node ref="U1" pin="GPIO5"/></net>
+    <net code="3" name="/NET_I2C_SDA"><node ref="U1" pin="GPIO15"/></net>
+    <net code="4" name="/NET_I2C_SCL"><node ref="U1" pin="GPIO16"/></net>
+    <net code="5" name="/NET_USB_DN"><node ref="U1" pin="GPIO19"/></net>
+    <net code="6" name="/NET_USB_DP"><node ref="U1" pin="GPIO20"/></net>
+    <net code="7" name="/NET_ESTOP_N"><node ref="U1" pin="GPIO21"/></net>
+    <net code="8" name="/NET_STATUS_LED"><node ref="U1" pin="GPIO48"/></net>
+  </nets>
+</export>

@@ -111,6 +111,7 @@ def build_native_sil_library(product_root: Path, out_path: Path | None = None) -
     if wire_c.is_file():
         sources.append(str(wire_c))
 
+    fw_common_dir = Path(__file__).resolve().parent.parent / "plugins/firmware_common"
     cmd = [
         cc,
         "-std=c11",
@@ -122,6 +123,7 @@ def build_native_sil_library(product_root: Path, out_path: Path | None = None) -
         "-Werror",
         f"-I{product_root / 'firmware/generated'}",
         f"-I{product_root / 'firmware/src'}",
+        f"-I{fw_common_dir}",
         *sources,
         "-lm",
         "-o",
@@ -145,6 +147,7 @@ def build_native_sil_library(product_root: Path, out_path: Path | None = None) -
                     "-c",
                     f"-I{product_root / 'firmware/generated'}",
                     f"-I{product_root / 'firmware/src'}",
+                    f"-I{fw_common_dir}",
                     f"-I{esp_dir}",
                     str(src_file),
                     "-o",
@@ -163,6 +166,7 @@ def run_cppcheck(product_root: Path) -> list[SoftwareCheckIssue]:
     cppcheck = shutil.which("cppcheck")
     if cppcheck is None:
         return []
+    fw_common_dir = Path(__file__).resolve().parent.parent / "plugins/firmware_common"
     proc = subprocess.run(
         [
             cppcheck,
@@ -171,6 +175,7 @@ def run_cppcheck(product_root: Path) -> list[SoftwareCheckIssue]:
             "--suppress=missingIncludeSystem",
             f"-I{product_root / 'firmware/generated'}",
             f"-I{product_root / 'firmware/src'}",
+            f"-I{fw_common_dir}",
             str(product_root / "firmware/src"),
             str(product_root / "firmware/hal/host_mock"),
         ],
@@ -188,12 +193,16 @@ def run_cppcheck(product_root: Path) -> list[SoftwareCheckIssue]:
     return []
 
 
-def _verify_c_python_proto3_roundtrip(lib_path: Path, pb: Any) -> list[SoftwareCheckIssue]:
-    class WireJoint(ctypes.Structure):
+def _verify_c_python_proto3_roundtrip(
+    lib_path: Path, pb: Any, channel_count: int
+) -> list[SoftwareCheckIssue]:
+    arr_len = max(1, channel_count)
+
+    class WireChannel(ctypes.Structure):
         _fields_ = [
-            ("position_deg", ctypes.c_float),
-            ("velocity_deg_s", ctypes.c_float),
-            ("torque_nm", ctypes.c_float),
+            ("position", ctypes.c_float),
+            ("velocity", ctypes.c_float),
+            ("effort", ctypes.c_float),
             ("phase_current_a", ctypes.c_float),
             ("encoder_raw_counts", ctypes.c_uint32),
         ]
@@ -203,8 +212,7 @@ def _verify_c_python_proto3_roundtrip(lib_path: Path, pb: Any) -> list[SoftwareC
             ("timestamp_us", ctypes.c_uint64),
             ("sequence_id", ctypes.c_uint32),
             ("mode", ctypes.c_uint32),
-            ("pan", WireJoint),
-            ("tilt", WireJoint),
+            ("channels", WireChannel * arr_len),
             ("bus_voltage_v", ctypes.c_float),
             ("bus_current_a", ctypes.c_float),
             ("pcb_temp_c", ctypes.c_float),
@@ -217,9 +225,8 @@ def _verify_c_python_proto3_roundtrip(lib_path: Path, pb: Any) -> list[SoftwareC
             ("timestamp_us", ctypes.c_uint64),
             ("sequence_id", ctypes.c_uint32),
             ("mode", ctypes.c_uint32),
-            ("pan_target", ctypes.c_float),
-            ("tilt_target", ctypes.c_float),
-            ("max_torque_limit_nm", ctypes.c_float),
+            ("targets", ctypes.c_float * arr_len),
+            ("max_effort_limit", ctypes.c_float),
             ("clear_latched_faults", ctypes.c_bool),
             ("heartbeat_ack", ctypes.c_bool),
         ]
@@ -246,16 +253,19 @@ def _verify_c_python_proto3_roundtrip(lib_path: Path, pb: Any) -> list[SoftwareC
         timestamp_us=123456,
         sequence_id=77,
         mode=1,
-        pan=WireJoint(45.5, 12.0, 0.35, 0.8, 8192),
-        tilt=WireJoint(-15.25, -4.0, -0.22, 0.6, 4096),
         bus_voltage_v=24.1,
         bus_current_a=0.95,
         pcb_temp_c=34.5,
         active_fault=3,
         safety_enabled=True,
     )
-    buf = (ctypes.c_uint8 * 128)()
-    n_bytes = int(lib.sil_encode_telemetry(ctypes.byref(c_frame), buf, 128))
+    if channel_count >= 1:
+        c_frame.channels[0] = WireChannel(45.5, 12.0, 0.35, 0.8, 8192)
+    if channel_count >= 2:
+        c_frame.channels[1] = WireChannel(-15.25, -4.0, -0.22, 0.6, 4096)
+
+    buf = (ctypes.c_uint8 * 256)()
+    n_bytes = int(lib.sil_encode_telemetry(ctypes.byref(c_frame), buf, 256))
     if n_bytes == 0:
         return [SoftwareCheckIssue("c_proto3_encode_failed", "sil_encode_telemetry returned 0")]
     py_frame = pb.TelemetryFrame()
@@ -302,8 +312,9 @@ def _verify_c_python_proto3_roundtrip(lib_path: Path, pb: Any) -> list[SoftwareC
 def verify_firmware_cloud_contract(
     product_root: Path,
     lib_path: Path | None = None,
+    channel_count: int = 2,
 ) -> list[SoftwareCheckIssue]:
-    """Verify icd_limits.h fault codes match product telemetry_pb2.py 1-to-1."""
+    """Verify icd_limits.h fault codes match product telemetry_pb2.py 1-to-1 and test cloud API."""
     issues: list[SoftwareCheckIssue] = []
     limits_h = (product_root / "firmware/generated/icd_limits.h").read_text(encoding="utf-8")
     c_faults: dict[str, int] = {}
@@ -321,13 +332,12 @@ def verify_firmware_cloud_contract(
         )
 
     if lib_path is not None and lib_path.is_file():
-        issues.extend(_verify_c_python_proto3_roundtrip(lib_path, pb))
+        issues.extend(_verify_c_python_proto3_roundtrip(lib_path, pb, channel_count=channel_count))
 
-    # Test shared FastAPI cloud app on pan_tilt_v01 schema
+    # Test shared multi-product FastAPI cloud app on EVERY product (`P4-R02`)
     has_cloud = (
         importlib.util.find_spec("fastapi") is not None
         and importlib.util.find_spec("httpx") is not None
-        and hasattr(pb.TelemetryFrame, "pan")
     )
     if has_cloud:
         from fastapi.testclient import TestClient
@@ -335,7 +345,10 @@ def verify_firmware_cloud_contract(
         from cloud.app.main import create_twin_app
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            app = create_twin_app(database_url=f"sqlite:///{tmpdir}/test_twin.db")
+            app = create_twin_app(
+                database_url=f"sqlite:///{tmpdir}/test_twin.db",
+                product_root=product_root,
+            )
             client = TestClient(app)
             frame = pb.TelemetryFrame(
                 timestamp_us=1000,
@@ -359,11 +372,20 @@ def verify_firmware_cloud_contract(
                         f"FastAPI Protobuf ingest failed: {resp.status_code} {resp.text}",
                     )
                 )
+
+            mode_names = [k for k, v in pb.ControlMode.items() if v != 0]
+            cmd_mode = mode_names[0] if mode_names else "CONTROL_MODE_DISABLED"
+            float_fields = [
+                f.name
+                for f in pb.CommandFrame.DESCRIPTOR.fields
+                if f.type == f.TYPE_FLOAT and "limit" not in f.name
+            ]
+            targets_payload = {fname: 12.5 for fname in float_fields[:2]}
             cmd_resp = client.post(
                 "/api/v1/command",
-                json={"mode": "CONTROL_MODE_POSITION_DEG", "pan_target": 45.0, "tilt_target": 20.0},
+                json={"mode": cmd_mode, "targets": targets_payload},
             )
-            if cmd_resp.status_code != 200 or cmd_resp.json().get("pan_target") != 45.0:
+            if cmd_resp.status_code != 200 or cmd_resp.json().get("mode") != cmd_mode:
                 issues.append(
                     SoftwareCheckIssue(
                         "cloud_command_failed",
@@ -393,7 +415,13 @@ def verify_stage5_software(repo_root: Path) -> tuple[dict[str, Any], list[Softwa
         issues.append(SoftwareCheckIssue("firmware_compile_failed", str(exc)))
 
     issues.extend(run_cppcheck(product_root))
-    issues.extend(verify_firmware_cloud_contract(product_root, lib_path=lib_path))
+    issues.extend(
+        verify_firmware_cloud_contract(
+            product_root,
+            lib_path=lib_path,
+            channel_count=len(icd.kinematic_chain.joints),
+        )
+    )
 
     summary = {
         "product_id": icd.product_metadata.id,

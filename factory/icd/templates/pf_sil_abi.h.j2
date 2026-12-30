@@ -1,0 +1,54 @@
+/* AUTO-GENERATED FROM spec/icd.yaml — DO NOT EDIT MANUALLY.
+ * Unified Vectorized Host-HAL SiL C-ABI (`pf_sil_v1`, `P4-D05`).
+ * Product: {{ icd.product_metadata.id }} v{{ icd.product_metadata.version }}
+ * Domain Profile: {{ icd.product_metadata.domain_profile }}
+ * Source ICD SHA-256: {{ icd_sha256 }}
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define PF_STATE_DIM ({{ pf_state_dim }}U)
+#define PF_ACTUATOR_DIM ({{ pf_actuator_dim }}U)
+#define PF_PIXEL_BUF_BYTES ({{ pf_pixel_bytes }}U)
+
+#define PF_STATE_ARR_LEN ({{ pf_state_dim if pf_state_dim > 0 else 1 }}U)
+#define PF_ACTUATOR_ARR_LEN ({{ pf_actuator_dim if pf_actuator_dim > 0 else 1 }}U)
+#define PF_PIXEL_ARR_LEN ({{ pf_pixel_bytes if pf_pixel_bytes > 0 else 1 }}U)
+
+typedef struct {
+    float dt_s;
+    uint32_t mode;
+    float state_pos[PF_STATE_ARR_LEN];
+    float state_vel[PF_STATE_ARR_LEN];
+    float targets[PF_ACTUATOR_ARR_LEN];
+    float channel_currents_a[PF_ACTUATOR_ARR_LEN];
+    float bus_voltage_v;
+    float pcb_temp_c;
+    uint32_t comm_crc_errors;
+    uint32_t digital_inputs_mask; /* Bit 0: ESTOP_OK, Bits 1..N: limit/interlock inputs */
+    bool heartbeat_valid;
+    bool clear_latched_faults;
+} pf_sil_in_t;
+
+typedef struct {
+    float efforts[PF_ACTUATOR_ARR_LEN];
+    uint8_t pixel_rgbw[PF_PIXEL_ARR_LEN];
+    float estimated_power_w;
+    int32_t active_fault;
+    bool safety_enabled;
+    bool limit_clamped;
+} pf_sil_out_t;
+
+void pf_sil_init(void);
+void pf_sil_step(const pf_sil_in_t *in, pf_sil_out_t *out);
+
+#ifdef __cplusplus
+}
+#endif

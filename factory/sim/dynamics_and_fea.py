@@ -20,10 +20,17 @@ from pathlib import Path
 from typing import Any
 
 from factory.icd.validator import compute_sha256, load_and_validate_icd
+from factory.plugins.profiles import resolve_domain_profile
+from factory.plugins.registry import get_default_registry
 
-AL6061_E_MPA = 68900.0
-AL6061_NU = 0.33
-AL6061_YIELD_MPA = 276.0
+MATERIAL_PROPERTIES_MPA: dict[str, tuple[float, float, float]] = {
+    # (Young's modulus E [MPa], Poisson ratio nu, Yield strength [MPa])
+    "Al_6061_T6": (68900.0, 0.33, 276.0),
+    "PETG_GF": (4200.0, 0.38, 52.0),
+    "PLA_MATTE": (3200.0, 0.36, 45.0),
+    "STEEL_304": (193000.0, 0.29, 215.0),
+    "CFRP": (70000.0, 0.30, 500.0),
+}
 
 
 @dataclass(frozen=True)
@@ -282,8 +289,10 @@ def _solve_step_linear_fea(
     job_name: str,
     total_load_n: float,
     bc_selector: Any,
+    material_name: str = "Al_6061_T6",
     mesh_min: float = 3.5,
     mesh_max: float = 6.5,
+    element_order: int = 2,
 ) -> dict[str, Any]:
     import gmsh
     import numpy as np
@@ -291,6 +300,10 @@ def _solve_step_linear_fea(
     ccx_bin = shutil.which("ccx")
     if ccx_bin is None:
         raise RuntimeError("CalculiX (`ccx`) not found on PATH")
+
+    e_mpa, nu_val, yield_mpa = MATERIAL_PROPERTIES_MPA.get(
+        material_name, MATERIAL_PROPERTIES_MPA["Al_6061_T6"]
+    )
 
     fea_dir.mkdir(parents=True, exist_ok=True)
     inp_path = fea_dir / f"{job_name}.inp"
@@ -303,6 +316,7 @@ def _solve_step_linear_fea(
         gmsh.model.occ.synchronize()
         gmsh.option.setNumber("Mesh.CharacteristicLengthMin", mesh_min)
         gmsh.option.setNumber("Mesh.CharacteristicLengthMax", mesh_max)
+        gmsh.option.setNumber("Mesh.ElementOrder", element_order)
         gmsh.model.mesh.generate(3)
 
         node_tags, node_coords, _ = gmsh.model.mesh.getNodes()
@@ -310,23 +324,26 @@ def _solve_step_linear_fea(
         tag_map = {int(t): idx + 1 for idx, t in enumerate(node_tags)}
 
         elem_types, _elem_tags, elem_node_tags = gmsh.model.mesh.getElements(dim=3)
-        tets: list[tuple[int, int, int, int]] = []
+        elements: list[tuple[int, ...]] = []
+        ccx_elem_type = "C3D10" if element_order == 2 else "C3D4"
+        expected_gmsh_type = 11 if element_order == 2 else 4
+        nodes_per_elem = 10 if element_order == 2 else 4
+
         for etype, enodes in zip(elem_types, elem_node_tags, strict=True):
-            if etype == 4:
-                arr = np.asarray(enodes, dtype=int).reshape(-1, 4)
+            if etype == expected_gmsh_type:
+                arr = np.asarray(enodes, dtype=int).reshape(-1, nodes_per_elem)
                 for row in arr:
-                    tets.append(
-                        (
-                            tag_map[int(row[0])],
-                            tag_map[int(row[1])],
-                            tag_map[int(row[2])],
-                            tag_map[int(row[3])],
-                        )
-                    )
+                    if nodes_per_elem == 10:
+                        # Map Gmsh 10-node tet ordering to CalculiX C3D10 (swap nodes 8 & 9)
+                        mapped = [tag_map[int(v)] for v in row]
+                        mapped[8], mapped[9] = mapped[9], mapped[8]
+                        elements.append(tuple(mapped))
+                    else:
+                        elements.append(tuple(tag_map[int(v)] for v in row))
     finally:
         gmsh.finalize()
 
-    if not tets:
+    if not elements:
         raise RuntimeError(f"Gmsh generated 0 3D tetrahedral elements for {step_path.name}")
 
     fixed_nodes, load_nodes = bc_selector(coords)
@@ -346,20 +363,21 @@ def _solve_step_linear_fea(
     for idx, (x, y, z) in enumerate(coords, start=1):
         lines.append(f"{idx}, {x:.5f}, {y:.5f}, {z:.5f}")
 
-    lines.append("*ELEMENT, TYPE=C3D4, ELSET=EALL")
-    for e_idx, (n1, n2, n3, n4) in enumerate(tets, start=1):
-        lines.append(f"{e_idx}, {n1}, {n2}, {n3}, {n4}")
+    lines.append(f"*ELEMENT, TYPE={ccx_elem_type}, ELSET=EALL")
+    for e_idx, enodes_tuple in enumerate(elements, start=1):
+        lines.append(f"{e_idx}, " + ", ".join(str(n) for n in enodes_tuple))
 
     lines.append("*NSET, NSET=NFIXED")
     for k in range(0, len(fixed_nodes), 12):
         lines.append(", ".join(str(n) for n in fixed_nodes[k : k + 12]))
 
+    mat_id = material_name.upper().replace("_", "")
     lines.extend(
         [
-            "*MATERIAL, NAME=AL6061T6",
+            f"*MATERIAL, NAME={mat_id}",
             "*ELASTIC",
-            f"{AL6061_E_MPA:.1f}, {AL6061_NU:.3f}",
-            "*SOLID SECTION, ELSET=EALL, MATERIAL=AL6061T6",
+            f"{e_mpa:.1f}, {nu_val:.3f}",
+            f"*SOLID SECTION, ELSET=EALL, MATERIAL={mat_id}",
             "*BOUNDARY",
             "NFIXED, 1, 3",
             "*STEP",
@@ -404,13 +422,15 @@ def _solve_step_linear_fea(
     if max_vm_mpa <= 0.0:
         raise RuntimeError(f"CalculiX .dat contained zero stress output for {job_name}")
 
-    sf = AL6061_YIELD_MPA / max_vm_mpa
+    sf = yield_mpa / max_vm_mpa
     return {
         "job_name": job_name,
-        "material": "Al_6061_T6",
+        "material": material_name,
+        "element_type": ccx_elem_type,
+        "yield_strength_mpa": yield_mpa,
         "applied_force_n": round(total_load_n, 3),
         "mesh_nodes": len(coords),
-        "mesh_tetrahedra": len(tets),
+        "mesh_tetrahedra": len(elements),
         "max_von_mises_mpa": round(max_vm_mpa, 4),
         "max_displacement_mm": round(max_disp_mm, 5),
         "safety_factor": round(sf, 2),
@@ -431,36 +451,20 @@ def _generic_z_end_bcs(coords: Any) -> tuple[list[int], list[int]]:
     return fixed, loaded
 
 
-def run_tilt_bracket_linear_fea(repo_root: Path) -> dict[str, Any]:
-    """Run CalculiX linear static FEA on load-bearing brackets for any product."""
+def _bc_selector_for_mode(bc_mode: str) -> Any:
+    """Resolve declarative BC selector mode declared in `mass_properties.json` `fea_targets`."""
     import numpy as np
 
-    product_root = repo_root
-    icd, _req, _issues = load_and_validate_icd(
-        product_root / "spec/icd.yaml", repo_root=product_root
-    )
-    manifest: dict[str, Any] = json.loads(
-        (product_root / "artifacts/mcad/mass_properties.json").read_text(encoding="utf-8")
-    )
-    fea_dir = product_root / "artifacts/fea"
-    part_results: dict[str, dict[str, Any]] = {}
-
-    if (product_root / "artifacts/mcad/tilt_bracket.step").is_file():
-        # pan_tilt_v01 dual-bracket stall torque case
-        tilt_j = next(j for j in icd.kinematic_chain.joints if j.id == "tilt")
-        com_mm = float(
-            icd.mechanical_interfaces.link_parameters.model_dump().get(
-                "tilt_axis_to_payload_com_mm", 45.0
-            )
-        )
-        total_load_n = tilt_j.joint_peak_torque_nm / max(com_mm * 1e-3, 1e-3)
-
-        def _tilt_bcs(coords: Any) -> tuple[list[int], list[int]]:
+    if bc_mode == "pan_tilt_bracket":
+        def _bracket_bcs(coords: Any) -> tuple[list[int], list[int]]:
             max_z = float(np.max(coords[:, 2]))
             fixed = [i for i, (_x, y, z) in enumerate(coords, 1) if abs(y) >= 44.5 and z <= 118.0]
             loaded = [i for i, (_x, _y, z) in enumerate(coords, 1) if z >= max_z - 0.2]
             return fixed, loaded
 
+        return _bracket_bcs
+
+    if bc_mode == "pan_tilt_yoke":
         def _yoke_bcs(coords: Any) -> tuple[list[int], list[int]]:
             min_z = float(np.min(coords[:, 2]))
             fixed = [i for i, (_x, _y, z) in enumerate(coords, 1) if z <= min_z + 1.0]
@@ -469,57 +473,66 @@ def run_tilt_bracket_linear_fea(repo_root: Path) -> dict[str, Any]:
             ]
             return fixed, loaded
 
-        part_results["tilt_bracket"] = _solve_step_linear_fea(
-            product_root / "artifacts/mcad/tilt_bracket.step",
-            fea_dir,
-            "tilt_bracket_stall",
-            total_load_n,
-            _tilt_bcs,
-        )
-        part_results["pan_yoke"] = _solve_step_linear_fea(
-            product_root / "artifacts/mcad/pan_yoke.step",
-            fea_dir,
-            "pan_yoke_stall",
-            total_load_n,
-            _yoke_bcs,
-            mesh_min=4.5,
-            mesh_max=8.5,
-        )
-    else:
-        # Generic multi-product FEA: solve declared `fea_targets` (e.g., cart_carriage)
-        fea_targets = list(manifest.get("fea_targets", []))
-        if not fea_targets:
-            # Default to first Al_6061_T6 structural part
-            al_parts = [p["name"] for p in manifest["parts"] if "Al_" in str(p.get("material", ""))]
-            fea_targets = [{"part": al_parts[0], "load_n": 30.0}] if al_parts else []
+        return _yoke_bcs
 
-        for tgt in fea_targets:
-            pname = str(tgt["part"])
-            load_n = float(tgt.get("load_n", 30.0))
-            step_file = product_root / f"artifacts/mcad/{pname}.step"
-            part_results[pname] = _solve_step_linear_fea(
-                step_file,
-                fea_dir,
-                f"{pname}_stall",
-                load_n,
-                _generic_z_end_bcs,
-                mesh_min=4.0,
-                mesh_max=7.5,
-            )
+    return _generic_z_end_bcs
+
+
+def run_linear_static_fea(repo_root: Path) -> dict[str, Any]:
+    """Run CalculiX linear static FEA from manifest-declared `fea_targets` (`P4-R05`)."""
+    product_root = repo_root
+    icd, _req, _issues = load_and_validate_icd(
+        product_root / "spec/icd.yaml", repo_root=product_root
+    )
+    manifest: dict[str, Any] = json.loads(
+        (product_root / "artifacts/mcad/mass_properties.json").read_text(encoding="utf-8")
+    )
+    parts_by_name = {str(p["name"]): p for p in manifest.get("parts", [])}
+    fea_dir = product_root / "artifacts/fea"
+    part_results: dict[str, dict[str, Any]] = {}
+
+    fea_targets = list(manifest.get("fea_targets", []))
+    if not fea_targets:
+        structural = [
+            p["name"] for p in manifest.get("parts", []) if "Al_" in str(p.get("material", ""))
+        ]
+        fea_targets = [{"part": structural[0], "load_n": 30.0}] if structural else []
+
+    for tgt in fea_targets:
+        pname = str(tgt["part"])
+        load_n = float(tgt.get("load_n", 30.0))
+        bc_mode = str(tgt.get("bc_mode", "z_ends"))
+        mat = str(tgt.get("material") or parts_by_name.get(pname, {}).get("material", "Al_6061_T6"))
+        step_file = product_root / f"artifacts/mcad/{pname}.step"
+        part_results[pname] = _solve_step_linear_fea(
+            step_file,
+            fea_dir,
+            f"{pname}_stall",
+            load_n,
+            _bc_selector_for_mode(bc_mode),
+            material_name=mat,
+            mesh_min=float(tgt.get("mesh_min", 4.0)),
+            mesh_max=float(tgt.get("mesh_max", 7.5)),
+            element_order=int(tgt.get("element_order", 2)),
+        )
 
     min_sf = min(float(v["safety_factor"]) for v in part_results.values())
     max_vm = max(float(v["max_von_mises_mpa"]) for v in part_results.values())
     max_disp = max(float(v["max_displacement_mm"]) for v in part_results.values())
     target_sf = icd.verification_targets.min_fea_safety_factor
+    primary_mat = next(iter(part_results.values()))["material"] if part_results else "Al_6061_T6"
+    primary_yield = (
+        next(iter(part_results.values()))["yield_strength_mpa"] if part_results else 276.0
+    )
 
     summary: dict[str, Any] = {
-        "schema_version": "cpf.fea_summary/v0.2",
+        "schema_version": "cpf.fea_summary/v0.3",
         "product_id": icd.product_metadata.id,
         "source_icd_sha256": compute_sha256(product_root / "spec/icd.yaml"),
         "part": "+".join(sorted(part_results.keys())),
-        "material": "Al_6061_T6",
-        "yield_strength_mpa": AL6061_YIELD_MPA,
-        "solver": "CalculiX_ccx_C3D4",
+        "material": primary_mat,
+        "yield_strength_mpa": primary_yield,
+        "solver": "CalculiX_ccx_C3D10",
         "max_von_mises_mpa": round(max_vm, 4),
         "max_displacement_mm": round(max_disp, 5),
         "safety_factor": round(min_sf, 2),
@@ -534,9 +547,8 @@ def run_tilt_bracket_linear_fea(repo_root: Path) -> dict[str, Any]:
 
 
 def verify_stage3_sim(repo_root: Path) -> tuple[dict[str, Any], list[SimCheckIssue]]:
-    """Verify Stage 3 artifacts (`robot.mjcf`, `actuator_sizing.json`, `fea_summary.json`)."""
+    """Verify Stage 3 artifacts by dispatching active `DomainProfile` physics backends."""
     product_root = repo_root
-    issues: list[SimCheckIssue] = []
     icd, _req, s1_issues = load_and_validate_icd(
         product_root / "spec/icd.yaml", repo_root=product_root
     )
@@ -544,70 +556,18 @@ def verify_stage3_sim(repo_root: Path) -> tuple[dict[str, Any], list[SimCheckIss
         return {}, [SimCheckIssue("stage1_invalid", i.message) for i in s1_issues]
 
     expected_sha = compute_sha256(product_root / "spec/icd.yaml")
-    sizing_path = product_root / "artifacts/sim/actuator_sizing.json"
-    mjcf_path = product_root / "artifacts/sim/robot.mjcf"
-    fea_path = product_root / "artifacts/fea/fea_summary.json"
+    profile = resolve_domain_profile(icd)
+    reg = get_default_registry()
 
-    if not mjcf_path.is_file():
-        issues.append(SimCheckIssue("missing_mjcf", "artifacts/sim/robot.mjcf missing"))
-    if not sizing_path.is_file():
-        issues.append(
-            SimCheckIssue(
-                "missing_sizing",
-                "artifacts/sim/actuator_sizing.json missing; run `factory sim run`.",
-            )
-        )
-        return {}, issues
+    issues: list[SimCheckIssue] = []
+    merged_metrics: dict[str, Any] = {}
+    for backend_id in profile.physics_backend_ids:
+        if backend_id not in reg.physics_backends:
+            continue
+        backend = reg.get_physics(backend_id)
+        rep = backend.verify_committed_artifacts(product_root, icd, expected_sha)
+        merged_metrics.update(rep.metrics)
+        for gi in rep.issues:
+            issues.append(SimCheckIssue(gi.category, gi.message))
 
-    sizing: dict[str, Any] = json.loads(sizing_path.read_text(encoding="utf-8"))
-    if sizing.get("source_icd_sha256") != expected_sha:
-        issues.append(SimCheckIssue("stale_sim", "actuator_sizing.json SHA != spec/icd.yaml"))
-
-    ws = dict(sizing.get("workspace_check", {}))
-    if float(ws.get("reachability_pct", 0.0)) < 100.0 or int(ws.get("self_collision_count", 1)) > 0:
-        issues.append(
-            SimCheckIssue(
-                "workspace_collision",
-                f"Workspace reachability={ws.get('reachability_pct')}% with "
-                f"{ws.get('self_collision_count')} self-collision(s)",
-            )
-        )
-
-    max_util = float(sizing.get("max_torque_utilization_pct", 999.0))
-    target_util = icd.verification_targets.max_torque_utilization_pct
-    if max_util > target_util:
-        issues.append(
-            SimCheckIssue(
-                "torque_utilization_exceeded",
-                f"Max effort utilization {max_util:.2f}% exceeds target {target_util:.1f}%",
-            )
-        )
-
-    peak_w = float(sizing.get("power_estimate", {}).get("peak_electrical_w", 999.0))
-    if peak_w > icd.electrical_architecture.power_budget_w:
-        issues.append(
-            SimCheckIssue(
-                "power_budget_exceeded",
-                f"Peak electrical power {peak_w:.2f} W exceeds budget "
-                f"{icd.electrical_architecture.power_budget_w:.1f} W",
-            )
-        )
-
-    fea: dict[str, Any] = {}
-    if not fea_path.is_file():
-        issues.append(SimCheckIssue("missing_fea", "artifacts/fea/fea_summary.json missing"))
-    else:
-        fea = json.loads(fea_path.read_text(encoding="utf-8"))
-        if fea.get("source_icd_sha256") != expected_sha:
-            issues.append(SimCheckIssue("stale_fea", "fea_summary.json SHA != spec/icd.yaml"))
-        sf = float(fea.get("safety_factor", 0.0))
-        if sf < icd.verification_targets.min_fea_safety_factor:
-            issues.append(
-                SimCheckIssue(
-                    "fea_safety_factor_low",
-                    f"FEA safety factor {sf:.2f} < target "
-                    f"{icd.verification_targets.min_fea_safety_factor:.2f}",
-                )
-            )
-
-    return {"sizing": sizing, "fea": fea}, issues
+    return merged_metrics, issues

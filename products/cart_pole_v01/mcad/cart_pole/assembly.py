@@ -8,54 +8,30 @@ carriage (CalculiX FEA target), and cantilevered inverted pendulum rod.
 
 from __future__ import annotations
 
-import hashlib
-import json
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import build123d as b3d
-import numpy as np
-import trimesh
+
+from factory.mcad_checks.brep_bundle import (
+    PartSpec,
+    compute_mcad_source_sha256,
+    export_geometry_bundle,
+    joint_by_id,
+    mount_by_id,
+)
 
 DENSITY_AL_6061_T6 = 2700.0
 DENSITY_PETG_GF = 1270.0
 DENSITY_MOTOR_EQ = 4200.0
 
-MM3_TO_M3 = 1e-9
-MM5_RHO_TO_KGM2 = 1e-15
-
-
-@dataclass(frozen=True)
-class PartSpec:
-    name: str
-    link_name: str
-    material: str
-    density_kg_m3: float
-    color_rgba: tuple[float, float, float, float]
-    solid: b3d.Shape
-
-
-def compute_mcad_source_sha256(mcad_dir: Path) -> str:
-    h = hashlib.sha256()
-    for py_file in sorted(mcad_dir.rglob("*.py")):
-        h.update(py_file.relative_to(mcad_dir).as_posix().encode("utf-8"))
-        h.update(py_file.read_bytes())
-    return h.hexdigest()
-
 
 def _joint_by_id(params: dict[str, Any], joint_id: str) -> dict[str, Any]:
-    for j in params["joints"]:
-        if j["id"] == joint_id:
-            return dict(j)
-    raise KeyError(f"Joint '{joint_id}' missing from icd_params.json")
+    return joint_by_id(params, joint_id)
 
 
 def _mount_by_id(params: dict[str, Any], mount_id: str) -> dict[str, Any]:
-    for m in params["mounting_patterns"]:
-        if m["id"] == mount_id:
-            return dict(m)
-    raise KeyError(f"Mounting pattern '{mount_id}' missing from icd_params.json")
+    return mount_by_id(params, mount_id)
 
 
 def build_rail_base(params: dict[str, Any]) -> b3d.Shape:
@@ -274,209 +250,34 @@ def build_cart_pole_parts(params: dict[str, Any]) -> list[PartSpec]:
     ]
 
 
-def _compute_part_mass_props(part: PartSpec) -> dict[str, Any]:
-    solid = part.solid
-    vol_mm3 = float(solid.volume)
-    area_mm2 = float(solid.area)
-    mass_kg = vol_mm3 * MM3_TO_M3 * part.density_kg_m3
-    com = solid.center()
-    bb = solid.bounding_box()
-    raw_i = np.asarray(solid.matrix_of_inertia, dtype=float)
-    inertia_kgm2 = raw_i * (part.density_kg_m3 * MM5_RHO_TO_KGM2)
-
-    return {
-        "name": part.name,
-        "link_name": part.link_name,
-        "material": part.material,
-        "density_kg_m3": part.density_kg_m3,
-        "is_valid_watertight": bool(solid.is_valid),
-        "volume_mm3": round(vol_mm3, 4),
-        "surface_area_mm2": round(area_mm2, 4),
-        "mass_kg": round(mass_kg, 6),
-        "center_of_mass_mm": [
-            round(float(com.X), 4),
-            round(float(com.Y), 4),
-            round(float(com.Z), 4),
-        ],
-        "bbox_min_mm": [
-            round(float(bb.min.X), 4),
-            round(float(bb.min.Y), 4),
-            round(float(bb.min.Z), 4),
-        ],
-        "bbox_max_mm": [
-            round(float(bb.max.X), 4),
-            round(float(bb.max.Y), 4),
-            round(float(bb.max.Z), 4),
-        ],
-        "inertia_com_kg_m2": {
-            "ixx": round(float(inertia_kgm2[0, 0]), 9),
-            "iyy": round(float(inertia_kgm2[1, 1]), 9),
-            "izz": round(float(inertia_kgm2[2, 2]), 9),
-            "ixy": round(float(inertia_kgm2[0, 1]), 9),
-            "ixz": round(float(inertia_kgm2[0, 2]), 9),
-            "iyz": round(float(inertia_kgm2[1, 2]), 9),
-        },
-    }
-
-
-def _check_pairwise_interferences(parts: list[PartSpec]) -> list[dict[str, Any]]:
-    overlaps: list[dict[str, Any]] = []
-    for i in range(len(parts)):
-        bb_a = parts[i].solid.bounding_box()
-        for j in range(i + 1, len(parts)):
-            bb_b = parts[j].solid.bounding_box()
-            if (
-                bb_a.max.X <= bb_b.min.X
-                or bb_b.max.X <= bb_a.min.X
-                or bb_a.max.Y <= bb_b.min.Y
-                or bb_b.max.Y <= bb_a.min.Y
-                or bb_a.max.Z <= bb_b.min.Z
-                or bb_b.max.Z <= bb_a.min.Z
-            ):
-                continue
-            inter = parts[i].solid & parts[j].solid
-            vol = float(inter.volume) if inter is not None else 0.0
-            if vol > 1e-3:
-                overlaps.append(
-                    {
-                        "part_a": parts[i].name,
-                        "part_b": parts[j].name,
-                        "overlap_volume_mm3": round(vol, 6),
-                    }
-                )
-    return overlaps
-
-
-def _export_convex_collision_mesh(solids: list[b3d.Shape], out_stl: Path) -> None:
-    meshes: list[trimesh.Trimesh] = []
-    tmp_dir = out_stl.parent
-    for idx, solid in enumerate(solids):
-        tmp_stl = tmp_dir / f"._tmp_col_{out_stl.stem}_{idx}.stl"
-        b3d.export_stl(solid, str(tmp_stl), tolerance=0.25, angular_tolerance=0.25)
-        try:
-            loaded = trimesh.load_mesh(str(tmp_stl))
-            if isinstance(loaded, trimesh.Trimesh):
-                meshes.append(loaded)
-        finally:
-            tmp_stl.unlink(missing_ok=True)
-    combined = trimesh.util.concatenate(meshes)
-    hull = combined.convex_hull
-    hull.export(str(out_stl))
-
-
 def build_and_export(
     repo_root: Path,
     out_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Build cart_pole_v01 STEP/STL/GLB/COL_*/mass_properties.json and return manifest."""
+    import json
+
     params_path = repo_root / "artifacts/params/icd_params.json"
     params: dict[str, Any] = json.loads(params_path.read_text(encoding="utf-8"))
-    target_dir = out_dir if out_dir is not None else (repo_root / "artifacts/mcad")
-    target_dir.mkdir(parents=True, exist_ok=True)
-
     parts = build_cart_pole_parts(params)
-    part_records = [_compute_part_mass_props(p) for p in parts]
-    interferences = _check_pairwise_interferences(parts)
-
-    labeled_children: list[b3d.Shape] = []
-    links_to_solids: dict[str, list[b3d.Shape]] = {}
-    glb_scene = trimesh.Scene()
-    for p in parts:
-        p.solid.label = p.name
-        p.solid.color = b3d.Color(*p.color_rgba)
-        b3d.export_step(p.solid, str(target_dir / f"{p.name}.step"))
-        stl_path = target_dir / f"{p.name}.stl"
-        b3d.export_stl(p.solid, str(stl_path), tolerance=0.1, angular_tolerance=0.15)
-        mesh = trimesh.load_mesh(str(stl_path))
-        if isinstance(mesh, trimesh.Trimesh):
-            rgba_u8 = [int(round(c * 255)) for c in p.color_rgba]
-            mesh.visual.face_colors = np.tile(rgba_u8, (len(mesh.faces), 1))
-            glb_scene.add_geometry(mesh, node_name=p.name, geom_name=p.name)
-        labeled_children.append(p.solid)
-        links_to_solids.setdefault(p.link_name, []).append(p.solid)
-
-    assembly = b3d.Compound(label="cart_pole_v01", children=labeled_children)
-    b3d.export_step(assembly, str(target_dir / "cart_pole_assembly.step"))
-    glb_scene.export(str(target_dir / "cart_pole_assembly.glb"))
-
-    col_prefix = str(params["link_parameters"]["collision_hull_prefix"])
-    col_files: dict[str, str] = {}
-    for link_name, solids in sorted(links_to_solids.items()):
-        col_stl = target_dir / f"{col_prefix}{link_name}.stl"
-        _export_convex_collision_mesh(solids, col_stl)
-        col_files[link_name] = col_stl.name
-
-    all_mins = np.array([r["bbox_min_mm"] for r in part_records], dtype=float)
-    all_maxs = np.array([r["bbox_max_mm"] for r in part_records], dtype=float)
-    asm_min = all_mins.min(axis=0)
-    asm_max = all_maxs.max(axis=0)
-    asm_size = asm_max - asm_min
-
-    electronics_allowance_kg = 0.12  # PCB + GT2 belt + pulleys + linear bearings + fasteners
-    structural_and_motors_kg = sum(r["mass_kg"] for r in part_records)
-    total_dry_mass_kg = structural_and_motors_kg + electronics_allowance_kg
-
     cart_j = _joint_by_id(params, "cart")
-    pend_j = _joint_by_id(params, "pendulum")
 
-    manifest: dict[str, Any] = {
-        "schema_version": "cpf.mass_properties/v0.1",
-        "product_id": params["product_id"],
-        "product_version": params["product_version"],
-        "mcad_ownership_mode": params["mcad_ownership_mode"],
-        "source_icd_sha256": params["source_icd_sha256"],
-        "mcad_source_sha256": compute_mcad_source_sha256(repo_root / "mcad/cart_pole"),
-        "canonical_units": {
-            "length": "mm",
-            "mass": "kg",
-            "angle": "deg",
-            "inertia": "kg*m^2",
-        },
-        "assembly_step": "cart_pole_assembly.step",
-        "assembly_bbox_mm": {
-            "min": [round(float(v), 4) for v in asm_min],
-            "max": [round(float(v), 4) for v in asm_max],
-            "size": {
-                "x": round(float(asm_size[0]), 4),
-                "y": round(float(asm_size[1]), 4),
-                "z": round(float(asm_size[2]), 4),
-            },
-        },
-        "envelope_budget_mm": params["envelope_mm"],
-        "structural_and_motors_mass_kg": round(structural_and_motors_kg, 6),
-        "electronics_and_fasteners_allowance_kg": electronics_allowance_kg,
-        "total_dry_mass_kg": round(total_dry_mass_kg, 6),
-        "mass_budget_kg": float(params["mass_budget_kg"]),
-        "fea_targets": [
+    return export_geometry_bundle(
+        product_root=repo_root,
+        params=params,
+        parts=parts,
+        mcad_source_dir=repo_root / "mcad/cart_pole",
+        assembly_stem="cart_pole_assembly",
+        electronics_allowance_kg=0.12,
+        fea_targets=[
             {"part": "cart_carriage", "load_n": float(cart_j["joint_peak_force_n"])},
         ],
-        "joint_frames": {
-            cart_j["cad_frame"]: {
-                "joint_id": "cart",
-                "parent_link": cart_j["parent_link"],
-                "child_link": cart_j["child_link"],
-                "origin_mm": cart_j["origin_mm"],
-                "axis": cart_j["axis"],
-            },
-            pend_j["cad_frame"]: {
-                "joint_id": "pendulum",
-                "parent_link": pend_j["parent_link"],
-                "child_link": pend_j["child_link"],
-                "origin_mm": pend_j["origin_mm"],
-                "axis": pend_j["axis"],
-            },
-        },
-        "collision_hulls": col_files,
-        "interferences": interferences,
-        "parts": part_records,
-    }
-
-    mp_path = target_dir / "mass_properties.json"
-    mp_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    return manifest
+        out_dir=out_dir,
+    )
 
 
 if __name__ == "__main__":
+    _ = compute_mcad_source_sha256
     root = Path(__file__).resolve().parent.parent.parent
     result = build_and_export(root)
     print(

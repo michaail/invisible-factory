@@ -1,0 +1,279 @@
+{
+  "assembly_bbox_mm": {
+    "max": [
+      70.0,
+      70.0,
+      180.0
+    ],
+    "min": [
+      -70.0,
+      -70.0,
+      0.0
+    ],
+    "size": {
+      "x": 140.0,
+      "y": 140.0,
+      "z": 180.0
+    }
+  },
+  "assembly_step": "halo_lamp_v01_assembly.stl",
+  "bindings_sha256": "6eaa9425f47a3cf824a9198a54dfe3d68d0567d754abf7ecd5736675fdaeeae0",
+  "brownfield_dfm": {
+    "anchor_CHN_spiral_led_rib": {
+      "arc_length_mm": 377.799,
+      "message": "Arc length 377.80 mm, min bend radius 71.22 mm",
+      "min_observed_bend_radius_mm": 71.215,
+      "passed": true,
+      "required_min_bend_radius_mm": 15.0
+    },
+    "anchor_MNT_controller_pcb": {
+      "message": "Keep-in volume (64.0x48.0x20.0 mm) clears shell walls (0/27 hits)",
+      "passed": true,
+      "samples_tested": 27,
+      "solid_hit_samples": 0
+    },
+    "anchor_PORT_usb_c_power": {
+      "checked_depth_mm": 24.0,
+      "message": "External plug vector clear for 24.0 mm outward",
+      "obstruction_hits": 0,
+      "passed": true
+    },
+    "wall_thickness_halo_lamp_shade": {
+      "message": "Minimum wall thickness 4.00 mm >= 2.00 mm",
+      "min_wall_thickness_mm": 4.0,
+      "passed": true,
+      "required_min_wall_mm": 2.0,
+      "samples_checked": 80
+    }
+  },
+  "canonical_units": {
+    "angle": "deg",
+    "inertia": "kg*m^2",
+    "length": "mm",
+    "mass": "kg"
+  },
+  "collision_hulls": {
+    "base": "COL_base.stl"
+  },
+  "electronics_and_fasteners_allowance_kg": 0.06,
+  "enclosure_part": "halo_lamp_shade",
+  "envelope_budget_mm": {
+    "x": 160.0,
+    "y": 160.0,
+    "z": 200.0
+  },
+  "geometry_mode": "brownfield_assisted",
+  "interferences": [],
+  "joint_frames": {},
+  "mass_budget_kg": 0.85,
+  "mcad_ownership_mode": "brownfield_assisted",
+  "mcad_source_sha256": "83ef6d9fdb2a0988a1533520c555ef2a049e3e6762dfc7561c716f14b776b4e0",
+  "parts": [
+    {
+      "bbox_max_mm": [
+        70.0,
+        70.0,
+        180.0
+      ],
+      "bbox_min_mm": [
+        -70.0,
+        -70.0,
+        0.0
+      ],
+      "center_of_mass_mm": [
+        -0.0,
+        0.0,
+        76.7066
+      ],
+      "density_kg_m3": 1240.0,
+      "inertia_com_kg_m2": {
+        "ixx": 0.002423192,
+        "ixy": -0.0,
+        "ixz": -0.0,
+        "iyy": 0.002423192,
+        "iyz": 0.0,
+        "izz": 0.001902308
+      },
+      "is_valid_watertight": true,
+      "link_name": "base",
+      "mass_kg": 0.448049,
+      "material": "PLA_MATTE",
+      "max_service_temp_c": 55.0,
+      "name": "halo_lamp_shade",
+      "provenance_role": "designer_immutable",
+      "surface_area_mm2": 182744.769,
+      "volume_mm3": 361329.8441
+    },
+    {
+      "bbox_max_mm": [
+        32.0,
+        24.0,
+        8.0
+      ],
+      "bbox_min_mm": [
+        -32.0,
+        -24.0,
+        5.0
+      ],
+      "center_of_mass_mm": [
+        0.0,
+        0.0,
+        6.5
+      ],
+      "density_kg_m3": 1270.0,
+      "inertia_com_kg_m2": {
+        "ixx": 2.256e-06,
+        "ixy": -0.0,
+        "ixz": -0.0,
+        "iyy": 4.004e-06,
+        "iyz": -0.0,
+        "izz": 6.242e-06
+      },
+      "is_valid_watertight": true,
+      "link_name": "base",
+      "mass_kg": 0.011704,
+      "material": "PETG_GF",
+      "max_service_temp_c": 75.0,
+      "name": "internal_pcb_carrier",
+      "provenance_role": "factory_generated",
+      "surface_area_mm2": 6816.0,
+      "volume_mm3": 9216.0
+    }
+  ],
+  "product_id": "halo_lamp_v01",
+  "product_version": "0.1.0",
+  "schema_version": "cpf.mass_properties/v0.2",
+  "semantic_frames": {
+    "CHN_spiral_led_rib": {
+      "arc_length_mm": 377.799,
+      "binds_to_icd": "extensions.lighting.led_channels[main_spiral]",
+      "cross_section_mm": [
+        10.5,
+        4.0
+      ],
+      "enclosure_part": "halo_lamp_shade",
+      "euler_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "kind": "routing_spline",
+      "min_bend_radius_mm": 15.0,
+      "origin_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "source_id": "halo_lamp_shade",
+      "waypoints_mm": [
+        [
+          62.0,
+          0.0,
+          24.0
+        ],
+        [
+          46.35,
+          41.18,
+          41.0
+        ],
+        [
+          7.29,
+          61.57,
+          58.0
+        ],
+        [
+          -35.45,
+          50.86,
+          75.0
+        ],
+        [
+          -60.29,
+          14.47,
+          92.0
+        ],
+        [
+          -54.68,
+          -29.23,
+          109.0
+        ],
+        [
+          -21.46,
+          -58.17,
+          126.0
+        ],
+        [
+          22.6,
+          -57.74,
+          143.0
+        ],
+        [
+          55.24,
+          -28.15,
+          160.0
+        ]
+      ]
+    },
+    "MNT_controller_pcb": {
+      "binds_to_icd": "mechanical_interfaces.mounting_patterns[controller_pcb_mount]",
+      "enclosure_part": "halo_lamp_shade",
+      "euler_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "keep_in_envelope_mm": [
+        64.0,
+        48.0,
+        20.0
+      ],
+      "kind": "mount_plane",
+      "origin_mm": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "source_id": "halo_lamp_shade"
+    },
+    "PORT_usb_c_power": {
+      "aperture_mm": [
+        9.4,
+        3.6
+      ],
+      "enclosure_part": "halo_lamp_shade",
+      "euler_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "kind": "external_port",
+      "origin_mm": [
+        -70.0,
+        0.0,
+        14.0
+      ],
+      "outward_normal": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "plug_overmold_clearance_mm": [
+        12.8,
+        6.8,
+        24.0
+      ],
+      "source_id": "halo_lamp_shade"
+    }
+  },
+  "source_icd_sha256": "d2c383fbfb08b5c52fe27c4561e3d551b6c9372905fd3ae2cdd944e9d49fa022",
+  "structural_and_motors_mass_kg": 0.459753,
+  "total_dry_mass_kg": 0.519753,
+  "upstream_inputs": [
+    {
+      "id": "halo_lamp_shade",
+      "locked": true,
+      "path": "mcad/imported/halo_lamp_shade.stl",
+      "role": "designer_immutable",
+      "sha256": "47b85f431ee76f6c1443d52b5dcc4ff444e2956131053e63a0fe974931bb0d55"
+    }
+  ]
+}

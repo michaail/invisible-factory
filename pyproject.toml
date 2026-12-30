@@ -109,6 +109,7 @@ module = [
     "mcap_protobuf.*",
     "mujoco.*",
     "numpy.*",
+    "scipy.*",
     "trimesh.*",
     "viser.*",
 ]

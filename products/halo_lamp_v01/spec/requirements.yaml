@@ -1,0 +1,61 @@
+apiVersion: cpf.requirements/v0.1
+kind: RequirementsSpec
+product_id: halo_lamp_v01
+icd_ref: spec/icd.yaml
+
+requirements:
+  - id: REQ-BF-01
+    stage: 2_mcad_sync_and_geometry_check
+    description: "Immutable designer shell meets >= 2.0 mm wall thickness and fits controller PCB."
+    metric: total_dry_mass_kg
+    operator: "<="
+    threshold: 0.85
+    unit: kg
+  - id: REQ-THERM-01
+    stage: 3_kinematics_dynamics_and_fea
+    description: "Enclosed PLA shell steady-state temperature remains <= 44.0 C (80% of 55 C Tg)."
+    metric: estimated_shell_temp_c
+    operator: "<="
+    threshold: 44.0
+    unit: C
+  - id: REQ-ECAD-01
+    stage: 4_ecad_and_harness_verification
+    description: "LED strip fits CHN_spiral_led_rib and 5V DC voltage drop remains <= 5.0%."
+    metric: max_voltage_drop_pct
+    operator: "<="
+    threshold: 5.0
+    unit: "%"
+  - id: REQ-SIL-01
+    stage: 6_sil_and_hil_eval_suite
+    description: "Firmware ABL caps power <= 6.0 W and blanks pixels on thermal/brownout/E-Stop."
+    metric: max_power_w
+    operator: "<="
+    threshold: 6.0
+    unit: W
+
+eval_scenarios:
+  nominal:
+    - id: EVAL-NOM-01
+      name: "Full-White Automatic Brightness Limiter (ABL) Clamping"
+      description: "Command 100% white across 22 SK6812 pixels; verify power <= 6.0 W (1.2 A)."
+      verifies: [REQ-SIL-01, REQ-THERM-01]
+    - id: EVAL-NOM-02
+      name: "Smooth 60 FPS Rainbow Wave Pixel Emission"
+      description: "Verify animated RGBW frame generation with non-zero spatial color gradient."
+      verifies: [REQ-SIL-01]
+  fault_injection:
+    - id: EVAL-FLT-01
+      name: "Shell Thermal Cutoff (> 44 C)"
+      expected_fault_code: FAULT_THERMAL_LIMIT
+      max_response_ms: 50.0
+      description: "Inject 56 C sensor reading; verify pixels blank and power gate cuts off."
+    - id: EVAL-FLT-02
+      name: "5V USB-C Rail Brownout (< 4.65 V)"
+      expected_fault_code: FAULT_BUS_BROWNOUT
+      max_response_ms: 20.0
+      description: "Drop VLED_5V to 4.05 V; verify UVLO latch and zero pixel power."
+    - id: EVAL-FLT-03
+      name: "Hardware Cutoff Switch"
+      expected_fault_code: FAULT_HARDWARE_ESTOP
+      max_response_ms: 10.0
+      description: "Deassert ESTOP_SENSE_IN; verify immediate zero-pixel cutoff."

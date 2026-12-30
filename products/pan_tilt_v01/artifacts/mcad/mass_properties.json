@@ -29,11 +29,29 @@
     "tilt_bracket": "COL_tilt_bracket.stl"
   },
   "electronics_and_fasteners_allowance_kg": 0.08,
+  "enclosure_part": "base_housing",
   "envelope_budget_mm": {
     "x": 160.0,
     "y": 160.0,
     "z": 200.0
   },
+  "fea_targets": [
+    {
+      "bc_mode": "pan_tilt_bracket",
+      "load_n": 34.0,
+      "mesh_max": 6.5,
+      "mesh_min": 3.5,
+      "part": "tilt_bracket"
+    },
+    {
+      "bc_mode": "pan_tilt_yoke",
+      "load_n": 34.0,
+      "mesh_max": 8.5,
+      "mesh_min": 4.5,
+      "part": "pan_yoke"
+    }
+  ],
+  "geometry_mode": "greenfield_code",
   "interferences": [],
   "joint_frames": {
     "JNT_pan_z": {
@@ -69,7 +87,7 @@
   },
   "mass_budget_kg": 1.2,
   "mcad_ownership_mode": "build123d_master",
-  "mcad_source_sha256": "1ef1a627a0a30765396475746a154b7d84b2b70ed1c617f54796ff2bfd67db4c",
+  "mcad_source_sha256": "daf8f4f9ac750b72fa8d046cd2bbf1f390841a90c3548d616cc6f7f3a3722bd0",
   "parts": [
     {
       "bbox_max_mm": [
@@ -272,8 +290,30 @@
   ],
   "product_id": "pan_tilt_v01",
   "product_version": "0.1.0",
-  "schema_version": "cpf.mass_properties/v0.1",
+  "schema_version": "cpf.mass_properties/v0.2",
+  "semantic_frames": {
+    "MNT_controller_pcb": {
+      "enclosure_part": "base_housing",
+      "euler_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "keep_in_envelope_mm": [
+        84.0,
+        84.0,
+        24.0
+      ],
+      "kind": "mount_plane",
+      "origin_mm": [
+        0.0,
+        0.0,
+        12.2
+      ]
+    }
+  },
   "source_icd_sha256": "47884ae46a9bd08d5f5669e1cb4120c389fa260df6942269092d94b7a9e30644",
   "structural_and_motors_mass_kg": 0.655384,
-  "total_dry_mass_kg": 0.735384
+  "total_dry_mass_kg": 0.735384,
+  "upstream_inputs": []
 }

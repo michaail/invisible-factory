@@ -9,21 +9,23 @@ metadata:
   scope:
     included:
       - system_specification_and_icd
-      - mechanical_cad_integration
+      - multi_domain_product_profiles # mechatronics-motion, smart-lighting, aero-rc
+      - mechanical_cad_integration    # greenfield build123d & brownfield immutable-shell ingestion
       - kinematics_dynamics_and_linear_fea
+      - enclosed_thermal_and_low_order_aero_models # algebraic/BEM/2D-polar only; never 3D CFD
       - electrical_schematics_pcb_and_harnesses
       - embedded_and_cloud_software_factory
       - sil_and_hil_verification_evals
     excluded:
       - custom_cad_kernel_development
-      - cfd_and_multiphase_fluid_simulation
+      - cfd_and_multiphase_fluid_simulation # 3D Navier-Stokes CFD remains strictly excluded
       - nonlinear_fatigue_and_impact_fea
 
 # ------------------------------------------------------------------------------
 # 1. CORE ARCHITECTURAL INVARIANTS
 # ------------------------------------------------------------------------------
 invariants:
-  single_source_of_truth: "spec/icd.yaml"
+  single_source_of_truth: "spec/icd.yaml" # Resolved per product at products/<product_id>/spec/icd.yaml
   canonical_units:
     length: mm
     mass: kg
@@ -60,6 +62,15 @@ adapters:
       mcp_transport: stdio
       headless_ci_capable: true
       capabilities: [parametric_build, render_views, measure, check_interference, export_step, export_inertia_json]
+      outputs: ["artifacts/mcad/*.step", "artifacts/mcad/mass_properties.json"]
+
+    - id: brownfield_step
+      role: imported_immutable_shell_with_derived_inserts
+      planes: [authoring, verification]
+      mcp_transport: stdio
+      headless_ci_capable: true
+      capabilities: [ingest_locked_step, resolve_semantic_anchors, check_wall_thickness, verify_class_a_integrity, build_derived_inserts, export_step, export_inertia_json]
+      inputs: ["mcad/imported/*.step", "spec/geometry_bindings.yaml", "mcad/derived/**"]
       outputs: ["artifacts/mcad/*.step", "artifacts/mcad/mass_properties.json"]
 
     - id: autodesk_fusion
@@ -124,6 +135,14 @@ adapters:
       planes: [verification]
       headless_ci_capable: true
       trigger: on_structural_change_or_label
+    - id: enclosed_thermal_budget
+      role: steady_state_enclosure_thermal_verification
+      planes: [verification]
+      headless_ci_capable: true
+    - id: low_order_aero_polar
+      role: algebraic_bem_and_2d_polar_aero_loads # Non-CFD: feeds rigid-body wrenches & spar FEA
+      planes: [verification]
+      headless_ci_capable: true
 
   software_and_eval:
     - id: embedded_toolchain
@@ -132,28 +151,36 @@ adapters:
     - id: sil_runner
       modes:
         fast_loop: host_compiled_hal_with_mujoco
-        fidelity_loop: renode_elf_emulation_with_mujoco
+        fidelity_loop: qemu_xtensa_or_renode_elf_with_mujoco
     - id: hil_runner
       framework: pytest
-      interfaces: [swd_flasher, programmable_psu, can_usb, logic_analyzer_daq]
+      interfaces: [swd_flasher, usb_jtag_esptool, programmable_psu, can_usb, logic_analyzer_daq]
+    - id: digital_twin_ui
+      backends: [viser, lichtblick_mcap_foxglove]
 
 # ------------------------------------------------------------------------------
 # 3. CANONICAL INTERFACE CONTROL DOCUMENT (spec/icd.yaml) SCHEMA CONTRACT
 # ------------------------------------------------------------------------------
 icd_contract:
+  domain_profiles: [mechatronics-motion, smart-lighting, aero-rc]
   required_sections:
     product_metadata:
       fields: [id, version, target_environment, safety_class]
+      optional_fields: [domain_profile, mcad_ownership_mode, ecad_ownership_mode]
     mechanical_interfaces:
       fields: [envelope_mm, mounting_patterns, mass_budget_kg, keep_out_zones, link_parameters]
     kinematic_chain:
+      # Required with degrees_of_freedom >= 1 for actuated profiles; allows degrees_of_freedom: 0 (joints: []) for static domains (e.g., smart-lighting).
       fields: [joints, degrees_of_freedom, motion_limits, target_workspace, payload_profile, cycle_time_s]
     electrical_architecture:
+      # actuator_drivers may be empty for 0-DOF non-actuated profiles.
       fields: [power_rails, power_budget_w, buses, pin_assignments, actuator_drivers, safety_interlocks]
     software_contracts:
       fields: [telemetry_schema_ref, command_schema_ref, control_loop_hz, fault_codes]
     verification_targets:
       fields: [max_torque_utilization_pct, min_fea_safety_factor, max_settling_time_ms, max_overshoot_pct, max_steady_state_error]
+  domain_extensions:
+    key: extensions # Typed per-domain blocks (e.g., extensions.lighting, extensions.aero) validated by DomainSpecPlugin
 
 # ------------------------------------------------------------------------------
 # 4. PIPELINE STAGES & DETERMINISTIC GATES
@@ -175,8 +202,11 @@ pipeline:
     inputs: ["artifacts/params/icd_params.json", "mcad/**"]
     ownership_rule:
       mode: "skeleton_or_master_one_way"
+      supported_modes: ["build123d_master", "fusion_master", "hybrid_skeleton", "brownfield_assisted"]
       # Never round-trip arbitrary GUI edits back into Python code.
-      # Either build123d exports STEP skeleton into Fusion, OR Fusion is master and exports STEP + JSON.
+      # Either build123d exports STEP skeleton into Fusion, Fusion is master and exports STEP + JSON,
+      # OR brownfield_assisted locks designer mcad/imported/*.step (read-only SHA-256) and derives
+      # internal mounts/cutouts in mcad/derived/ with exterior Class-A zero-bleedthrough verification.
     actions:
       - build_code_cad_or_verify_fresh_gui_export
       - verify_watertight_solids

@@ -35,8 +35,10 @@ class ProductMetadata(StrictModel):
     target_environment: str = Field(min_length=1)
     safety_class: str = Field(min_length=1)
     mcad_ownership_mode: Literal[
-        "build123d_master", "fusion_master", "hybrid_skeleton"
+        "build123d_master", "fusion_master", "hybrid_skeleton", "brownfield_assisted"
     ] = "build123d_master"
+    ecad_ownership_mode: Literal["generated", "human_authored"] = "generated"
+    domain_profile: str = Field(default="mechatronics-motion")
     topology: str = Field(default="generic_mechanism")
 
 
@@ -177,9 +179,9 @@ class TargetWorkspace(BaseModel):
 
 
 class PayloadProfile(StrictModel):
-    nominal_mass_kg: float = Field(gt=0)
+    nominal_mass_kg: float = Field(ge=0)
     overload_factor: float = Field(ge=1.0)
-    overload_mass_kg: float = Field(gt=0)
+    overload_mass_kg: float = Field(ge=0)
     com_offset_mm: tuple[float, float, float]
     bounding_box_mm: tuple[float, float, float]
     attached_link: str | None = None
@@ -196,10 +198,10 @@ class PayloadProfile(StrictModel):
 
 
 class KinematicChain(StrictModel):
-    degrees_of_freedom: int = Field(ge=1)
+    degrees_of_freedom: int = Field(default=0, ge=0)
     cycle_time_s: float = Field(gt=0)
-    joints: list[JointSpec] = Field(min_length=1)
-    motion_limits: dict[str, JointMotionLimit]
+    joints: list[JointSpec] = Field(default_factory=list)
+    motion_limits: dict[str, JointMotionLimit] = Field(default_factory=dict)
     target_workspace: TargetWorkspace
     payload_profile: PayloadProfile
 
@@ -307,7 +309,7 @@ class ElectricalArchitecture(StrictModel):
     derating_policy: DeratingPolicy
     power_rails: list[PowerRail] = Field(min_length=1)
     buses: list[BusSpec] = Field(min_length=1)
-    actuator_drivers: list[ActuatorDriver] = Field(min_length=1)
+    actuator_drivers: list[ActuatorDriver] = Field(default_factory=list)
     pin_assignments: PinAssignments
     safety_interlocks: list[SafetyInterlock] = Field(min_length=1)
 
@@ -351,6 +353,7 @@ class ICDDocument(StrictModel):
     electrical_architecture: ElectricalArchitecture
     software_contracts: SoftwareContracts
     verification_targets: VerificationTargets
+    extensions: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _check_cross_section_integrity(self) -> ICDDocument:
@@ -414,8 +417,8 @@ class FaultEvalScenario(StrictModel):
 
 
 class EvalScenarios(StrictModel):
-    nominal: list[NominalEvalScenario] = Field(min_length=3)
-    fault_injection: list[FaultEvalScenario] = Field(min_length=3)
+    nominal: list[NominalEvalScenario] = Field(min_length=1)
+    fault_injection: list[FaultEvalScenario] = Field(min_length=1)
 
 
 class RequirementsDocument(StrictModel):

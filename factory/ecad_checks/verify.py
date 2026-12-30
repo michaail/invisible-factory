@@ -16,6 +16,8 @@ import yaml
 
 from factory.icd.models import ICDDocument
 from factory.icd.validator import load_and_validate_icd
+from factory.plugins.profiles import resolve_domain_profile
+from factory.plugins.registry import get_default_registry
 
 AWG_AMPACITY_A: dict[int, float] = {
     14: 32.0,
@@ -26,6 +28,18 @@ AWG_AMPACITY_A: dict[int, float] = {
     24: 3.5,
     26: 2.2,
     28: 1.4,
+}
+
+# Copper conductor DC resistance in Ohm/m at 20 C (IEC 60228 / ASTM B258)
+AWG_OHM_PER_M: dict[int, float] = {
+    14: 0.008286,
+    16: 0.01317,
+    18: 0.02095,
+    20: 0.03331,
+    22: 0.05296,
+    24: 0.08422,
+    26: 0.1339,
+    28: 0.2129,
 }
 
 
@@ -152,7 +166,11 @@ def verify_bom_derating(
                 )
             )
 
-        is_series_bus_part = rail_id == "VBUS_24V" and load_i >= 0.5
+        path_role = str(row.get("Path_Role", "")).strip().lower()
+        is_series_bus_part = (
+            path_role == "series_main"
+            or (not path_role and rail_id == "VBUS_24V" and load_i >= 0.5)
+        )
         effective_i = max(load_i, sim_peak_bus_a if is_series_bus_part else 0.0)
         i_limit = i_max * i_factor
         if effective_i > i_limit + 1e-6:
@@ -187,12 +205,14 @@ def verify_harnesses_and_ampacity(product_root: Path, icd: ICDDocument) -> list[
         ]
 
     out_dir = product_root / "artifacts/ecad/harnesses"
+    rails_by_id = {r.id: r for r in icd.electrical_architecture.power_rails}
     vbus_max_a = next(
         (r.max_current_a for r in icd.electrical_architecture.power_rails if r.id == "VBUS_24V"),
         icd.electrical_architecture.power_rails[0].max_current_a,
     )
     drv_max_a = max(
-        d.configured_current_limit_a for d in icd.electrical_architecture.actuator_drivers
+        (d.configured_current_limit_a for d in icd.electrical_architecture.actuator_drivers),
+        default=0.0,
     )
     i_factor = 1.0 - icd.electrical_architecture.derating_policy.min_current_margin_pct / 100.0
 
@@ -221,13 +241,21 @@ def verify_harnesses_and_ampacity(product_root: Path, icd: ICDDocument) -> list[
                     )
                 )
                 continue
+
+            # Explicit metadata overrides legacy substring heuristics (`P4-R06`)
             cid_up = cable_id.upper()
-            if "UMBILICAL" in cid_up or "PWR" in cid_up:
+            explicit_rail_id = cable_cfg.get("rail")
+            if "max_current_a" in cable_cfg:
+                expected_a = float(cable_cfg["max_current_a"])
+            elif explicit_rail_id and str(explicit_rail_id) in rails_by_id:
+                expected_a = rails_by_id[str(explicit_rail_id)].max_current_a
+            elif "UMBILICAL" in cid_up or "PWR" in cid_up or "LED" in cid_up:
                 expected_a = vbus_max_a
             elif "MOT" in cid_up:
                 expected_a = drv_max_a
             else:
                 expected_a = 0.20
+
             ampacity = AWG_AMPACITY_A.get(awg)
             if ampacity is None or expected_a > ampacity * i_factor:
                 issues.append(
@@ -237,6 +265,30 @@ def verify_harnesses_and_ampacity(product_root: Path, icd: ICDDocument) -> list[
                         f"{expected_a:.2f} A with derating",
                     )
                 )
+
+            # Optional DC voltage-drop verification (`P4-R06`: 2 * I * L * R_awg)
+            if "max_voltage_drop_pct" in cable_cfg and "length" in cable_cfg:
+                length_m = float(cable_cfg["length"])
+                rail_obj = (
+                    rails_by_id.get(str(explicit_rail_id))
+                    if explicit_rail_id
+                    else icd.electrical_architecture.power_rails[0]
+                )
+                nom_v = rail_obj.nominal_v if rail_obj is not None else 5.0
+                r_per_m = AWG_OHM_PER_M.get(awg)
+                if r_per_m is not None and nom_v > 0:
+                    v_drop = 2.0 * expected_a * length_m * r_per_m
+                    v_drop_pct = 100.0 * v_drop / nom_v
+                    max_pct = float(cable_cfg["max_voltage_drop_pct"])
+                    if v_drop_pct > max_pct + 1e-6:
+                        issues.append(
+                            ECADCheckIssue(
+                                "voltage_drop_exceeded",
+                                f"Cable '{cable_id}' ({awg} AWG, {length_m:.2f} m @ "
+                                f"{expected_a:.2f} A on {nom_v:.1f} V) drops {v_drop:.3f} V "
+                                f"({v_drop_pct:.2f}% > {max_pct:.1f}% limit)",
+                            )
+                        )
 
     return issues
 
@@ -420,6 +472,16 @@ def verify_stage4_ecad(
     issues.extend(diff_netlist_against_icd(product_root / "artifacts/ecad/netlist.xml", icd))
     issues.extend(verify_bom_derating(product_root / "artifacts/ecad/bom.csv", icd, sizing=sizing))
     issues.extend(verify_harnesses_and_ampacity(product_root, icd))
+
+    # Execute domain-specific ElectricalRulePlugin checks (`P4-D04`)
+    profile = resolve_domain_profile(icd)
+    reg = get_default_registry()
+    sim_ctx: dict[str, Any] = {"sizing": sizing}
+    for rule_id in profile.electrical_rule_ids:
+        if rule_id in reg.electrical_rules:
+            rule_plugin = reg.get_electrical(rule_id)
+            for gi in rule_plugin.verify_electrical(product_root, icd, sim_ctx):
+                issues.append(ECADCheckIssue(gi.category, gi.message))
 
     summary = {
         "product_id": icd.product_metadata.id,

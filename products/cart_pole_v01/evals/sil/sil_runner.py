@@ -9,14 +9,17 @@ and executes all 3 nominal balancing/tracking scenarios + 5 fault-injection scen
 from __future__ import annotations
 
 import ctypes
-import json
 import math
-import tempfile
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from factory.icd.validator import compute_sha256, load_and_validate_icd
+from factory.evals.sil_harness import (
+    SilIssue,
+    load_overload_mujoco_model,
+    verify_stage6_report,
+    write_traceability_report,
+)
+from factory.icd.validator import load_and_validate_icd
 from factory.software_checks.verify import build_native_sil_library, load_product_pb2
 
 CTRL_MODE_DISABLED = 0
@@ -64,12 +67,6 @@ class CartPoleOutputs(ctypes.Structure):
     ]
 
 
-@dataclass(frozen=True)
-class SilIssue:
-    scenario_id: str
-    message: str
-
-
 def _load_sil_lib(product_root: Path) -> ctypes.CDLL:
     lib_path = build_native_sil_library(product_root)
     lib = ctypes.CDLL(str(lib_path))
@@ -87,62 +84,28 @@ def _write_cart_pole_svg(
     pend_deg: list[float],
     force_n: list[float],
 ) -> Path:
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    w, h = 880, 480
-    pad_l, pad_r = 68, 28
-    plot_w = w - pad_l - pad_r
-    max_t = max(times_ms[-1], 1.0) if times_ms else 2000.0
+    from cloud.twin.mcap_logger import write_multi_channel_svg
 
-    def _poly(ys: list[float], y_min: float, y_max: float, top: float, height: float) -> str:
-        pts: list[str] = []
-        step = max(1, len(times_ms) // 300)
-        for idx in range(0, len(times_ms), step):
-            x = pad_l + (times_ms[idx] / max_t) * plot_w
-            norm = (ys[idx] - y_min) / max(y_max - y_min, 1e-6)
-            y = top + height - max(0.0, min(1.0, norm)) * height
-            pts.append(f"{x:.1f},{y:.1f}")
-        return " ".join(pts)
-
-    p1_top, p1_h = 46.0, 175.0
-    p2_top, p2_h = 268.0, 165.0
-    pend_pts = _poly(pend_deg, -15.0, 15.0, p1_top, p1_h)
-    cart_pts = _poly(cart_mm, -100.0, 100.0, p1_top, p1_h)
-    force_pts = _poly(force_n, -22.0, 22.0, p2_top, p2_h)
-
-    svg = "\n".join(
-        [
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
-            f'viewBox="0 0 {w} {h}">',
-            '  <rect width="100%" height="100%" fill="#0f172a"/>',
-            f'  <text x="{pad_l}" y="28" fill="#f8fafc" font-family="monospace" '
-            'font-size="15" font-weight="bold">',
-            "    cart_pole_v01 — Stage 6 Closed-Loop LQR Balancing SiL (EVAL-NOM-01)",
-            "  </text>",
-            f'  <rect x="{pad_l}" y="{p1_top}" width="{plot_w}" height="{p1_h}" '
-            'fill="#1e293b" stroke="#334155"/>',
-            f'  <polyline fill="none" stroke="#fb923c" stroke-width="2.2" points="{pend_pts}"/>',
-            f'  <polyline fill="none" stroke="#38bdf8" stroke-width="2.0" points="{cart_pts}"/>',
-            f'  <text x="{pad_l + 8}" y="{p1_top + 18}" fill="#fb923c" '
-            'font-family="monospace" font-size="12">Pendulum Angle (+/-15 deg)</text>',
-            f'  <text x="{pad_l + 240}" y="{p1_top + 18}" fill="#38bdf8" '
-            'font-family="monospace" font-size="12">Cart Pos (+/-100 mm)</text>',
-            f'  <rect x="{pad_l}" y="{p2_top}" width="{plot_w}" height="{p2_h}" '
-            'fill="#1e293b" stroke="#334155"/>',
-            f'  <polyline fill="none" stroke="#34d399" stroke-width="2.0" points="{force_pts}"/>',
-            f'  <text x="{pad_l + 8}" y="{p2_top + 18}" fill="#34d399" '
-            'font-family="monospace" font-size="12">Cart Force (N, limit +/-19.0 N)</text>',
-            "</svg>",
-        ]
-    ) + "\n"
-    out_path.write_text(svg, encoding="utf-8")
-    return out_path
+    return write_multi_channel_svg(
+        out_path,
+        title="cart_pole_v01 — Stage 6 Closed-Loop LQR Balancing SiL (EVAL-NOM-01)",
+        times_ms=times_ms,
+        top_series=[
+            ("Pendulum Angle (+/-15 deg)", pend_deg, "#fb923c", -15.0, 15.0, 0.0),
+            ("Cart Pos (+/-100 mm)", cart_mm, "#38bdf8", -100.0, 100.0, 0.0),
+        ],
+        bottom_series=[("Cart Force", force_n, "#34d399", -22.0, 22.0)],
+        top_unit="deg/mm",
+        bottom_unit="N",
+        bottom_label="Cart Force (N, limit +/-19.0 N)",
+    )
 
 
 def run_sil_eval_suite(product_root: Path) -> tuple[dict[str, Any], list[SilIssue]]:
     """Run 3 nominal LQR balance/step/impulse scenarios + 5 fault-injection scenarios."""
     import mujoco  # type: ignore[import-not-found]
 
-    from cloud.twin.mcap_logger import PanTiltMcapRecorder
+    from cloud.twin.mcap_logger import FactoryMcapRecorder
     from factory.sim.mjcf_compiler import compile_mjcf
 
     icd, req_doc, s1_issues = load_and_validate_icd(
@@ -205,9 +168,9 @@ def run_sil_eval_suite(product_root: Path) -> tuple[dict[str, Any], list[SilIssu
 
     pb: Any = load_product_pb2(product_root)
     mcap_path = product_root / "artifacts/sim/sil_step_response.mcap"
-    rec: PanTiltMcapRecorder | None = None
-    if PanTiltMcapRecorder.is_available():
-        rec = PanTiltMcapRecorder(mcap_path, topic_prefix="/cart_pole_v01")
+    rec: FactoryMcapRecorder | None = None
+    if FactoryMcapRecorder.is_available():
+        rec = FactoryMcapRecorder(mcap_path, topic_prefix="/cart_pole_v01")
         rec.__enter__()
 
     try:
@@ -407,20 +370,9 @@ def run_sil_eval_suite(product_root: Path) -> tuple[dict[str, Any], list[SilIssu
     # --------------------------------------------------------------------------
     # EVAL-FLT-05: +20% Bob Overload (0.24 kg) + +20% Damping/Friction Randomization
     # --------------------------------------------------------------------------
-    with tempfile.TemporaryDirectory() as tmpdir:
-        ov_mjcf = compile_mjcf(
-            product_root,
-            payload_mass_kg=icd.kinematic_chain.payload_profile.overload_mass_kg,
-            out_mjcf=Path(tmpdir) / "robot_overload.mjcf",
-        )
-        xml_txt = ov_mjcf.read_text(encoding="utf-8").replace(
-            'meshdir="../mcad"',
-            f'meshdir="{(product_root / "artifacts/mcad").as_posix()}"',
-        )
-        ov_mjcf.write_text(xml_txt, encoding="utf-8")
-        ov_model = mujoco.MjModel.from_xml_path(str(ov_mjcf))
-        ov_model.dof_damping[:] *= 1.20
-        ov_model.dof_frictionloss[:] *= 1.20
+    with load_overload_mujoco_model(
+        product_root, icd.kinematic_chain.payload_profile.overload_mass_kg
+    ) as ov_model:
         ov_data = mujoco.MjData(ov_model)
         ov_data.qpos[1] = math.radians(6.0)
         mujoco.mj_forward(ov_model, ov_data)
@@ -453,33 +405,17 @@ def run_sil_eval_suite(product_root: Path) -> tuple[dict[str, Any], list[SilIssu
                 SilIssue("EVAL-FLT-05", f"+20% overload failed: {results['EVAL-FLT-05']}")
             )
 
-    report: dict[str, Any] = {
-        "schema_version": "cpf.traceability_report/v0.1",
-        "product_id": icd.product_metadata.id,
-        "source_icd_sha256": compute_sha256(product_root / "spec/icd.yaml"),
-        "sil_mode": "host_compiled_hal_with_mujoco",
-        "scenarios_total": len(results),
-        "scenarios_passed": sum(1 for v in results.values() if v["passed"]),
-        "all_passed": len(issues) == 0,
-        "scenarios": results,
-    }
-    report_path = product_root / "artifacts/sim/traceability_report.json"
-    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    report = write_traceability_report(
+        product_root,
+        product_id=icd.product_metadata.id,
+        sil_mode="host_compiled_hal_with_mujoco",
+        scenarios=results,
+        issues=issues,
+    )
     return report, issues
 
 
-def verify_stage6_report(product_root: Path) -> tuple[dict[str, Any], list[SilIssue]]:
-    report_path = product_root / "artifacts/sim/traceability_report.json"
-    if not report_path.is_file():
-        return {}, [SilIssue("MISSING_REPORT", "artifacts/sim/traceability_report.json missing")]
-    report: dict[str, Any] = json.loads(report_path.read_text(encoding="utf-8"))
-    expected_sha = compute_sha256(product_root / "spec/icd.yaml")
-    issues: list[SilIssue] = []
-    if report.get("source_icd_sha256") != expected_sha:
-        issues.append(SilIssue("STALE_REPORT", "traceability_report.json SHA != spec/icd.yaml"))
-    if not report.get("all_passed", False):
-        issues.append(SilIssue("SIL_FAILED", "One or more Stage 6 SiL scenarios failed"))
-    return report, issues
+_ = verify_stage6_report
 
 
 def run_hil_dry_run_checks(product_root: Path) -> dict[str, dict[str, Any]]:

@@ -1,0 +1,40 @@
+{
+  "all_passed": true,
+  "product_id": "halo_lamp_v01",
+  "scenarios": {
+    "EVAL-FLT-01": {
+      "expected_fault": "FAULT_THERMAL_LIMIT",
+      "observed_fault": "FAULT_THERMAL_LIMIT",
+      "passed": true,
+      "pixels_blanked": true
+    },
+    "EVAL-FLT-02": {
+      "expected_fault": "FAULT_BUS_BROWNOUT",
+      "observed_fault": "FAULT_BUS_BROWNOUT",
+      "passed": true,
+      "pixels_blanked": true
+    },
+    "EVAL-FLT-03": {
+      "expected_fault": "FAULT_HARDWARE_ESTOP",
+      "observed_fault": "FAULT_HARDWARE_ESTOP",
+      "passed": true,
+      "pixels_blanked": true
+    },
+    "EVAL-NOM-01": {
+      "abl_clamped": false,
+      "abl_power_limit_w": 6.0,
+      "max_power_w": 5.565,
+      "passed": true
+    },
+    "EVAL-NOM-02": {
+      "max_channel_u8": 153,
+      "passed": true,
+      "pixel_count": 22
+    }
+  },
+  "scenarios_passed": 5,
+  "scenarios_total": 5,
+  "schema_version": "cpf.traceability_report/v0.2",
+  "sil_mode": "host_compiled_hal_lighting_pixel_sil",
+  "source_icd_sha256": "d2c383fbfb08b5c52fe27c4561e3d551b6c9372905fd3ae2cdd944e9d49fa022"
+}

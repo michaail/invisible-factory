@@ -40,6 +40,7 @@
       "part": "cart_carriage"
     }
   ],
+  "geometry_mode": "greenfield_code",
   "interferences": [],
   "joint_frames": {
     "JNT_cart_x": {
@@ -75,7 +76,7 @@
   },
   "mass_budget_kg": 2.4,
   "mcad_ownership_mode": "build123d_master",
-  "mcad_source_sha256": "928d3bb15a7156450cb56558a06da3ec7bd83dcba24dd1637e96b3d0e6677b90",
+  "mcad_source_sha256": "43ef0157f0fc4779b3f4e22d471a500a02a974422928c9a1bb9409ca8fde27bc",
   "parts": [
     {
       "bbox_max_mm": [
@@ -212,8 +213,10 @@
   ],
   "product_id": "cart_pole_v01",
   "product_version": "0.1.0",
-  "schema_version": "cpf.mass_properties/v0.1",
+  "schema_version": "cpf.mass_properties/v0.2",
+  "semantic_frames": {},
   "source_icd_sha256": "68efec61055a20ce77b2590d7c59f3aff35f55eab4cabb5d9624ae09b40556d3",
   "structural_and_motors_mass_kg": 1.487481,
-  "total_dry_mass_kg": 1.607481
+  "total_dry_mass_kg": 1.607481,
+  "upstream_inputs": []
 }

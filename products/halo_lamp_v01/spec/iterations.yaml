@@ -1,0 +1,16 @@
+apiVersion: cpf.iterations/v0.3
+kind: ProductIterationLedger
+product_id: halo_lamp_v01
+iterations:
+  - iteration_id: ITER-0001
+    timestamp_utc: "2026-12-30T15:30:00Z"
+    author: "phase4-architect"
+    human_input_note: "Initial brownfield smart-lighting reference product (PR-4.5)"
+    base_icd_sha256: "initial"
+    new_icd_sha256: "initial"
+    changed_sections: []
+    triggered_hitl_gates: []
+    human_approvals: []
+    metrics_before: {}
+    metrics_after: {}
+    all_stages_passed: true

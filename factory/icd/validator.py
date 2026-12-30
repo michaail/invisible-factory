@@ -11,8 +11,11 @@ from typing import Any
 
 import jsonschema
 import yaml
+from pydantic import ValidationError
 
 from factory.icd.models import ICDDocument, RequirementsDocument
+from factory.plugins.profiles import resolve_domain_profile
+from factory.plugins.registry import get_default_registry
 
 
 @dataclass(frozen=True)
@@ -287,4 +290,36 @@ def load_and_validate_icd(
     root = repo_root if repo_root is not None else icd_path.resolve().parent.parent
     issues = check_pin_and_bus_conflicts(icd)
     issues.extend(validate_cross_artifact_contracts(icd, repo_root=root, requirements=req_doc))
+    issues.extend(validate_domain_extensions(icd))
     return icd, req_doc, issues
+
+
+def validate_domain_extensions(icd: ICDDocument) -> list[ConflictIssue]:
+    """Validate `spec/icd.yaml` against its resolved `DomainSpecPlugin` (`P4-D01`)."""
+    issues: list[ConflictIssue] = []
+    try:
+        profile = resolve_domain_profile(icd)
+    except ValueError as exc:
+        return [ConflictIssue(category="unknown_domain_profile", message=str(exc))]
+
+    reg = get_default_registry()
+    if profile.spec_plugin_id not in reg.spec_plugins:
+        return issues
+
+    plugin = reg.get_spec(profile.spec_plugin_id)
+    raw_ext = icd.extensions.get(plugin.extension_key)
+    ext_obj = None
+    if raw_ext is not None:
+        try:
+            ext_obj = plugin.schema_model.model_validate(raw_ext)
+        except ValidationError as exc:
+            return [
+                ConflictIssue(
+                    category=f"invalid_extension_{plugin.extension_key}",
+                    message=f"extensions.{plugin.extension_key} validation failed: {exc}",
+                )
+            ]
+
+    for gate_issue in plugin.validate_icd(icd, ext_obj):
+        issues.append(ConflictIssue(category=gate_issue.category, message=gate_issue.message))
+    return issues
