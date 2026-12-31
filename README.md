@@ -280,5 +280,8 @@ Copy [infra/mcp/mcp.example.json](infra/mcp/mcp.example.json) into your AI clien
 - [Phase 1 Vertical Slice Plan](context/phase1/phase_1_vertical_slice_plan.md) — `pan_tilt_v01` Stages 1–6 completion record.
 - [Phase 2 Hardware Bring-Up & Twin Plan](context/phase2/phase_2_hardware_bringup_plan.md) — `Viser` + `Lichtblick` `.mcap`, real `kicad-cli` ERC, C↔Python proto3, HIL & calibration.
 - [Phase 3 Multi-Product & Iteration Plan](context/phase3/phase_3_multi_product_iteration_plan.md) — `products/<id>/` layout, `cart_pole_v01`, `factory iterate`, and `factory init`.
+- [Phase 4 Refactor & Architecture Refinement Plan](context/phase4/phase_4_refactor_and_architecture_refinement_plan.md) — Plugin seams (`P4-D01`–`P4-D06`), brownfield CAD ingestion, and `halo_lamp_v01`.
+- [Modular Plugin & Brownfield CAD RFC](docs/architecture/phase3-plugin-assessment.md) — Phase 3 coupling audit, plugin triage, and brownfield architecture design.
+- [New Product Onboarding Flow](docs/architecture/new-product-flow.md) — End-to-end visual flow for Greenfield and Brownfield products (`v0.4`).
 - [Agent Governance Rules](GEMINI.md) — Local repository context hierarchy and HITL guardrails.
 - [Engineering Learning Guide](docs/learning/README.md) — End-to-end technical deep dive into the codebase (PL).
